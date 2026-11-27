@@ -1,0 +1,2163 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#141416">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Loft — Нотатки офіціанта</title>
+<style>
+  :root {
+    --bg: #141416;
+    --surface: #1e1e22;
+    --surface-2: #28282e;
+    --surface-3: #32323a;
+    --border: #33333b;
+    --text: #f4f4f6;
+    --text-dim: #9c9ca6;
+    --text-muted: #6e6e78;
+    --accent: #f5b841;
+    --accent-dim: rgba(245, 184, 65, 0.14);
+    --accent-text: #141416;
+    --green: #38c976;
+    --green-dim: rgba(56, 201, 118, 0.15);
+    --red: #f25f5c;
+    --red-dim: rgba(242, 95, 92, 0.15);
+    --radius: 14px;
+    --radius-sm: 10px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --topbar-h: 93px;
+  }
+  body.light {
+    --bg: #f6f5f0;
+    --surface: #ffffff;
+    --surface-2: #eeede7;
+    --surface-3: #e3e1d9;
+    --border: #dcdad0;
+    --text: #1c1c1e;
+    --text-dim: #636369;
+    --text-muted: #8e8e93;
+    --accent: #d98a16;
+    --accent-dim: rgba(217, 138, 22, 0.12);
+    --accent-text: #ffffff;
+    --green: #229e57;
+    --green-dim: rgba(34, 158, 87, 0.12);
+    --red: #d93835;
+    --red-dim: rgba(217, 56, 53, 0.12);
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Inter, sans-serif;
+    font-size: 15px;
+    line-height: 1.38;
+    height: 100%;
+    overflow-x: hidden;
+  }
+  .app {
+    max-width: 640px;
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--safe-top);
+    padding-bottom: calc(88px + var(--safe-bottom));
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px 10px;
+    backdrop-filter: blur(12px);
+  }
+  .topbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: -0.2px;
+  }
+  .brand-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
+  .brand small {
+    font-weight: 500;
+    color: var(--text-dim);
+    font-size: 12px;
+  }
+  .top-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .icon-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    height: 40px;
+    padding: 0 11px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .icon-btn:active { transform: scale(0.96); }
+
+  /* Tables strip */
+  .tables-bar {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tables-bar::-webkit-scrollbar { display: none; }
+  .table-pill {
+    flex: 0 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    border-radius: 11px;
+    padding: 8px 13px;
+    min-height: 38px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: 0.12s ease;
+    touch-action: manipulation;
+  }
+  .table-pill.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+  .table-pill.has-items:not(.active) {
+    border-color: var(--green);
+    color: var(--text);
+  }
+  .table-badge {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: var(--green-dim);
+    color: var(--green);
+    font-weight: 700;
+  }
+  .table-pill.active .table-badge {
+    background: rgba(0,0,0,0.2);
+    color: var(--accent-text);
+  }
+  .table-add-btn {
+    flex: 0 0 auto;
+    background: transparent;
+    border: 1px dashed var(--border);
+    color: var(--text-dim);
+    border-radius: 11px;
+    padding: 8px 12px;
+    min-height: 38px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  /* Search box */
+  .search-wrap {
+    padding: 12px 14px 6px;
+    position: sticky;
+    top: var(--topbar-h);
+    z-index: 25;
+    background: var(--bg);
+  }
+  .search-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .search-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    border-radius: var(--radius);
+    padding: 12px 42px 12px 38px;
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-input:focus {
+    border-color: var(--accent);
+  }
+  .search-input::placeholder {
+    color: var(--text-muted);
+  }
+  .search-icon {
+    position: absolute;
+    left: 13px;
+    color: var(--text-muted);
+    pointer-events: none;
+    font-size: 15px;
+  }
+  .clear-btn {
+    position: absolute;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: var(--surface-3);
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .clear-btn.visible { display: flex; }
+
+  /* Section & category filter chips */
+  .filter-row {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 8px 14px 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    border-radius: 99px;
+    padding: 7px 13px;
+    min-height: 32px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .chip.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Content layout */
+  .main {
+    padding: 8px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Search results */
+  .section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    margin: 2px 2px 6px;
+    gap: 8px;
+  }
+  .section-title > *:first-child {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .clear-results-chip {
+    padding: 3px 9px;
+    font-size: 11px;
+    min-height: 0;
+  }
+  .dish-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .dish-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 11px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 160px;
+  }
+  .dish-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .dish-name {
+    font-weight: 700;
+    font-size: 15.5px;
+    color: var(--text);
+  }
+  .dish-name mark {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border-radius: 4px;
+    padding: 0 2px;
+  }
+  .dish-cat {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+  .dish-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+  }
+  .tag-pill {
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+  .dish-comp {
+    font-size: 13px;
+    color: var(--text-dim);
+    background: var(--surface-2);
+    padding: 7px 9px;
+    border-radius: var(--radius-sm);
+    line-height: 1.35;
+  }
+  .dish-comp mark {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+  .variants-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .var-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+    min-height: 40px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: 0.1s;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .var-btn:active {
+    transform: scale(0.96);
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+  .var-weight {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-size: 12.5px;
+  }
+  .var-price {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .var-btn:active .var-weight,
+  .var-btn:active .var-price {
+    color: var(--accent-text);
+  }
+  .var-plus {
+    background: var(--accent-dim);
+    color: var(--accent);
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+  }
+
+  /* Current Table Order Note */
+  .order-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px;
+  }
+  .order-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed var(--border);
+    margin-bottom: 10px;
+  }
+  .order-title {
+    font-weight: 700;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .order-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .small-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    border-radius: 8px;
+    padding: 8px 11px;
+    min-height: 36px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .small-btn.danger {
+    color: var(--red);
+    background: var(--red-dim);
+    border-color: transparent;
+  }
+  .order-empty {
+    text-align: center;
+    padding: 30px 12px;
+    color: var(--text-muted);
+    font-size: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .order-empty-icon {
+    font-size: 36px;
+    opacity: 0.5;
+  }
+  .order-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .order-item:last-child {
+    border-bottom: none;
+    padding-bottom: 2px;
+  }
+  .oi-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .oi-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .oi-name {
+    font-weight: 600;
+    font-size: 14.5px;
+  }
+  .oi-meta {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .qty-ctrl {
+    display: inline-flex;
+    align-items: center;
+    background: var(--surface-2);
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .qty-btn {
+    width: 38px;
+    height: 38px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+  }
+  .qty-btn:active { background: var(--surface-3); }
+  .qty-val {
+    min-width: 26px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .oi-sum {
+    font-weight: 700;
+    font-size: 14.5px;
+    min-width: 62px;
+    text-align: right;
+  }
+  .oi-note-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .oi-note-input {
+    flex: 1;
+    background: var(--surface-2);
+    border: 1px solid transparent;
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-size: 13px;
+    outline: none;
+  }
+  .oi-note-input:focus {
+    border-color: var(--accent);
+  }
+  .oi-note-input::placeholder {
+    color: var(--text-muted);
+  }
+  .info-toggle {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-size: 12px;
+    cursor: pointer;
+    padding: 6px 8px;
+    min-height: 32px;
+  }
+  .oi-comp-preview {
+    font-size: 12px;
+    color: var(--text-dim);
+    background: var(--surface-2);
+    padding: 6px 8px;
+    border-radius: 8px;
+    display: none;
+  }
+  .oi-comp-preview.open { display: block; }
+
+  /* Table general note */
+  .table-note-wrap {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+  }
+  .table-note-input {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 13px;
+    outline: none;
+    resize: none;
+    font-family: inherit;
+  }
+  .table-note-input:focus { border-color: var(--accent); }
+
+  /* Sticky Bottom Total Bar */
+  .bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 10px 14px calc(10px + var(--safe-bottom));
+  }
+  .bottom-inner {
+    max-width: 640px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .total-block {
+    display: flex;
+    flex-direction: column;
+  }
+  .total-label {
+    font-size: 11.5px;
+    color: var(--text-dim);
+  }
+  .total-value {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: -0.3px;
+    display: inline-block;
+    transform-origin: left center;
+  }
+  @keyframes flashTotal {
+    0%   { transform: scale(1); color: var(--accent); }
+    40%  { transform: scale(1.18); color: var(--green); }
+    100% { transform: scale(1); color: var(--accent); }
+  }
+  .total-value.flash {
+    animation: flashTotal 320ms ease;
+  }
+  .bottom-btns {
+    display: flex;
+    gap: 8px;
+  }
+  .btn-secondary {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 11px;
+    padding: 11px 13px;
+    min-height: 44px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .btn-primary {
+    background: var(--accent);
+    border: none;
+    color: var(--accent-text);
+    border-radius: 11px;
+    padding: 11px 15px;
+    min-height: 44px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .btn-primary:active, .btn-secondary:active { transform: scale(0.97); }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    z-index: 50;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px 18px 0 0;
+    width: 100%;
+    max-width: 640px;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 16px 16px calc(20px + var(--safe-bottom));
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .modal-title {
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 11px;
+  }
+  .field label {
+    font-size: 12.5px;
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+  .field input, .field select, .field textarea {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 11px 12px;
+    font-size: 16px;
+    font-family: inherit;
+    outline: none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--accent);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: calc(14px + var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: var(--green);
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 99px;
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.2s ease;
+    z-index: 100;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+    max-width: calc(100vw - 28px);
+    text-align: center;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Undo toast (with action button) */
+  .undo-toast {
+    position: fixed;
+    bottom: calc(100px + var(--safe-bottom));
+    left: 50%;
+    transform: translateX(-50%) translateY(24px);
+    background: var(--surface-3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px 10px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.22s ease;
+    z-index: 110;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    max-width: calc(100vw - 28px);
+  }
+  .undo-toast.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+  .undo-toast button {
+    background: var(--accent);
+    color: var(--accent-text);
+    border: none;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+    min-height: 34px;
+    touch-action: manipulation;
+  }
+
+  /* ==================== DESKTOP LAYOUT (>=900px) ==================== */
+  @media (min-width: 900px) {
+    .app {
+      max-width: 1400px;
+      padding-bottom: 20px;
+    }
+    .topbar, .search-wrap {
+      position: static;
+    }
+    .topbar {
+      padding: 12px 24px;
+    }
+    .search-wrap {
+      padding: 0 0 8px;
+    }
+    .filter-row {
+      padding: 8px 0 4px;
+    }
+    .main {
+      padding: 8px 0 16px;
+    }
+    .app-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 420px;
+      gap: 24px;
+      padding: 16px 24px 0;
+      align-items: start;
+    }
+    .left-panel { min-width: 0; }
+    .right-panel {
+      position: sticky;
+      top: 16px;
+      align-self: start;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+    }
+    .right-panel .order-card {
+      margin: 0;
+    }
+    .bottom-bar {
+      display: none;
+    }
+    .undo-toast {
+      bottom: 24px;
+    }
+  }
+
+  /* ==================== iOS input zoom fix < 600px ==================== */
+  @media (max-width: 599px) {
+    .oi-note-input,
+    .table-note-input {
+      font-size: 16px;
+    }
+  }
+
+  .bk-h{font-size:12px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.4px;margin:16px 0 4px}
+  .bk-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+  .bk-row b{font-weight:700}
+  #btnBackup{position:relative}
+  #btnBackup::after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--green)}
+  #btnBackup.bad::after{background:var(--red)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar" id="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Loft</span>
+        <small id="dishCountBadge">224 страви</small>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="btnAddDish" title="Додати нову страву">+ Страва</button>
+        <button class="icon-btn" id="btnManageTables" title="Налаштувати столи">Столи</button>
+        <button class="icon-btn" id="btnBackup" title="Збереження та копії">💾</button>
+        <button class="icon-btn" id="btnTheme" title="Змінити тему">🌓</button>
+      </div>
+    </div>
+    <div class="tables-bar" id="tablesBar"></div>
+  </header>
+
+  <div class="app-body">
+    <div class="left-panel">
+      <div class="search-wrap">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" class="search-input" placeholder="Пошук страви або інгредієнта (напр. пар)..." autocomplete="off" autocorrect="off" spellcheck="false">
+          <button class="clear-btn" id="clearSearchBtn" aria-label="Очистити">✕</button>
+        </div>
+      </div>
+
+      <div class="filter-row" id="sectionChips"></div>
+      <div class="filter-row" id="catChips" style="display:none; padding-top:2px;"></div>
+
+      <main class="main">
+        <section id="searchSection">
+          <div class="section-title">
+            <span id="resultsLabel">Популярне</span>
+            <span style="display:flex; align-items:center; gap:8px;">
+              <span id="resultsCount"></span>
+              <button id="clearResultsBtn" class="chip clear-results-chip" style="display:none;">✕ Знайти</button>
+            </span>
+          </div>
+          <div class="dish-list" id="dishList"></div>
+        </section>
+      </main>
+    </div>
+
+    <aside class="right-panel">
+      <section class="order-card" id="orderCard">
+        <div class="order-header">
+          <div class="order-title">
+            <span id="activeTableTitle">Стіл 1</span>
+          </div>
+          <div class="order-actions">
+            <button class="small-btn" id="btnCopyOrder">Копіювати</button>
+            <button class="small-btn danger" id="btnClearOrder">Закрити стіл</button>
+          </div>
+        </div>
+        <div id="orderItems"></div>
+        <div class="table-note-wrap">
+          <textarea id="tableNoteInput" class="table-note-input" rows="2" placeholder="Загальна нотатка до столу (напр. подати разом, гості біля вікна)..."></textarea>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<div class="bottom-bar">
+  <div class="bottom-inner">
+    <div class="total-block">
+      <span class="total-label" id="bottomTableLabel">Стіл 1 · 0 поз.</span>
+      <span class="total-value" id="bottomTotal">0 ₴</span>
+    </div>
+    <div class="bottom-btns">
+      <button class="btn-secondary" id="btnScrollOrder">До чеку ↑</button>
+      <button class="btn-primary" id="btnQuickFocus">+ Додати</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add Custom Dish -->
+<div class="modal-backdrop" id="modalDish" data-modal>
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Нова позиція в меню</div>
+      <button class="icon-btn" data-close>✕</button>
+    </div>
+    <div class="field">
+      <label>Назва страви / напою *</label>
+      <input type="text" id="newDishName" placeholder="Наприклад: Салат Пармський">
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div class="field">
+        <label>Ціна (₴) *</label>
+        <input type="number" id="newDishPrice" placeholder="180" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label>Вага / Обʼєм</label>
+        <input type="text" id="newDishWeight" placeholder="250г або 300мл">
+      </div>
+    </div>
+    <div class="field">
+      <label>Розділ</label>
+      <select id="newDishSection">
+        <option value="Кухня">Кухня</option>
+        <option value="Бар">Бар</option>
+        <option value="Кальянна карта">Кальянна карта</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Склад / опис</label>
+      <textarea id="newDishComp" rows="2" placeholder="Інгредієнти через кому..."></textarea>
+    </div>
+    <button class="btn-primary" style="width:100%; padding:12px;" id="saveNewDishBtn">Зберегти в меню</button>
+  </div>
+</div>
+
+<!-- Modal: Manage Tables -->
+<div class="modal-backdrop" id="modalTables" data-modal>
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Налаштування столів</div>
+      <button class="icon-btn" data-close>✕</button>
+    </div>
+    <p style="font-size:13px; color:var(--text-dim); margin-top:0;">
+      Вкажи назви або номери столів через кому (наприклад: <b>1, 2, 3, 4, 5, Бар 1, Тераса 1, VIP</b>):
+    </p>
+    <div class="field">
+      <textarea id="tablesEditInput" rows="3"></textarea>
+    </div>
+    <button class="btn-primary" style="width:100%; padding:12px;" id="saveTablesBtn">Зберегти столи</button>
+  </div>
+</div>
+
+<!-- Modal: Add Table -->
+<div class="modal-backdrop" id="modalAddTable" data-modal>
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Новий стіл</div>
+      <button class="icon-btn" data-close>✕</button>
+    </div>
+    <div class="field">
+      <label>Номер або назва столу *</label>
+      <input type="text" id="newTableName" placeholder="Наприклад: 13, Бар 2, Тераса">
+    </div>
+    <button class="btn-primary" style="width:100%; padding:12px;" id="saveNewTableBtn">Додати стіл</button>
+  </div>
+</div>
+
+<!-- Modal: Backup -->
+<div class="modal-backdrop" id="modalBackup" data-modal>
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Збереження та копії</div>
+      <button class="icon-btn" data-close>✕</button>
+    </div>
+    <div id="backupBody"></div>
+    <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+  </div>
+</div>
+
+<div class="toast" id="toast">Готово</div>
+<div class="undo-toast" id="undoToast">
+  <span id="undoMsg">Стіл закрито</span>
+  <button id="undoBtn">Скасувати</button>
+</div>
+
+<script>
+/* ============================================================
+   BASE_MENU — 224 позиції. Не видаляти/скорочувати.
+   ============================================================ */
+const BASE_MENU = [{"id":3108,"name":"Фруті ді маре","section":"Кухня","cat":"Піца","comp":"Сир моцарела, пармезан, морський коктейль, мідії, помідори чері, рукола, французький соус.","tags":[],"variants":[{"id":0,"label":"30см","price":230,"stop":false},{"id":492,"label":"45см","price":325,"stop":false}]},{"id":3203,"name":"З в‘яленими томатами та броколі","section":"Кухня","cat":"Піца","comp":"Сир фета, моцарела, помідори, броколі, в‘ялені томати, песто, італійський соус.","tags":[],"variants":[{"id":0,"label":"30см","price":150,"stop":false},{"id":514,"label":"45см","price":270,"stop":false}]},{"id":3207,"name":"М‘ясна","section":"Кухня","cat":"Піца","comp":"Сир моцарела, куряче філе, шинка, бекон, печериці,  помідори, броколі, авторський соус.","tags":[],"variants":[{"id":0,"label":"30см","price":200,"stop":false},{"id":518,"label":"45см","price":310,"stop":false}]},{"id":3106,"name":"Капричоза","section":"Кухня","cat":"Піца","comp":"Сир моцарела, бекон, мисливські ковбаски, печериці, помідори, перець болгарський, італійський соус.","tags":[],"variants":[{"id":0,"label":"30см","price":175,"stop":false},{"id":490,"label":"45см","price":255,"stop":false}]},{"id":3210,"name":"Цезаріо","section":"Кухня","cat":"Піца","comp":"Сир моцарела, філе куряче, пармезан, салат айсберг, листя салату, помідори чері, бекон, фірмовий соус Цезар.","tags":[],"variants":[{"id":0,"label":"30см","price":200,"stop":false},{"id":521,"label":"45см","price":290,"stop":false}]},{"id":3107,"name":"Чотири сири","section":"Кухня","cat":"Піца","comp":"Сир моцарела, пармезан, фета, дор блю, інжир, французький соус.","tags":[],"variants":[{"id":0,"label":"30см","price":175,"stop":false},{"id":491,"label":"45см","price":290,"stop":false}]},{"id":8414,"name":"Кальцоне Фунгі","section":"Кухня","cat":"Піца","comp":"Томатний соус, Моцарела, Шинка, Гриби, Наголошуємо, що на кальцоне зазвичай залишаються більш запечені ділянки!","tags":[],"variants":[{"id":0,"label":"490г","price":125,"stop":false}]},{"id":7840,"name":"Маїс","section":"Кухня","cat":"Піца","comp":"Вершковий соус, Моцарела, Шинка, Кукурудза, Помідори","tags":[],"variants":[{"id":0,"label":"30см","price":170,"stop":false},{"id":1228,"label":"45см","price":280,"stop":false}]},{"id":3205,"name":"Карбонара","section":"Кухня","cat":"Піца","comp":"Моцарела, бекон, помідори чері, пармезан, рукола, французький соус.","tags":[],"variants":[{"id":0,"label":"30см","price":175,"stop":false},{"id":516,"label":"45см","price":290,"stop":false}]},{"id":3209,"name":"Пармська","section":"Кухня","cat":"Піца","comp":"Моцарела, прошуто, груша, інжир, сир Дор блю, рукола, французький соус.","tags":[],"variants":[{"id":0,"label":"30см","price":190,"stop":false},{"id":520,"label":"45см","price":290,"stop":false}]},{"id":3208,"name":"Салямі","section":"Кухня","cat":"Піца","comp":"Сир моцарела, салямі, італійський соус.","tags":[],"variants":[{"id":0,"label":"30см","price":140,"stop":false},{"id":519,"label":"45см","price":230,"stop":false}]},{"id":3204,"name":"Гавайська","section":"Кухня","cat":"Піца","comp":"Моцарела, філе куряче мариноване, оливки, маслини, ананас, французький соус.","tags":[],"variants":[{"id":0,"label":"30см","price":150,"stop":false},{"id":515,"label":"45см","price":235,"stop":false}]},{"id":8429,"name":"Мисливська","section":"Кухня","cat":"Піца","comp":"Томатний соус, Моцарела, Баварські ковбаски, Салямі, Цибуля маринована, Мариновані огірки, Гострий соус","tags":["Гостре"],"variants":[{"id":0,"label":"30см","price":190,"stop":false},{"id":1549,"label":"45см","price":260,"stop":false}]},{"id":3206,"name":"З тунцем","section":"Кухня","cat":"Піца","comp":"Сир моцарела, помідори, оливки, маслини, тунець, французький соус, песто","tags":[],"variants":[{"id":0,"label":"30см","price":170,"stop":false},{"id":517,"label":"45см","price":300,"stop":false}]},{"id":8430,"name":"Поло","section":"Кухня","cat":"Піца","comp":"Вершковий соус, Моцарела, Гриби, Курка, Помідори","tags":[],"variants":[{"id":0,"label":"30см","price":150,"stop":false},{"id":1782,"label":"45см","price":230,"stop":false}]},{"id":9631,"name":"Пінца Капричоза","section":"Кухня","cat":"Піца","comp":"Томатний соус, Моцарела, Шинка, Гриби, Каперси","tags":["Новинка"],"variants":[{"id":0,"label":"-","price":90,"stop":false}]},{"id":9632,"name":"Пінца Сирна","section":"Кухня","cat":"Піца","comp":"Вершковий соус, Моцарела, Дорблю, Фета, Груша, Горіхи","tags":["Новинка"],"variants":[{"id":0,"label":"-","price":105,"stop":false}]},{"id":5570,"name":"Додатки до піци","section":"Кухня","cat":"Піца","comp":"Мʼясні 50г (шинка, салямі, курка, баварські ковбаски, бекон, прошутто(20г)) - 25, Овочі 50г (помідори, чері, шампіньйони, листя салату, цибуля, груша(25г), кукурудза, ананас, рукола(15г), інжир(25г), оливки(25г)) - 20, Моцарела 50г - 25, Пармезан(25г), фета(25г), дор блю(25 г) - 30, Морський коктейль - 40","tags":[],"variants":[{"id":0,"label":"25-50г","price":20,"stop":false}]},{"id":9133,"name":"Палочки з моцарели","section":"Кухня","cat":"Холодні та гарячі закуски","comp":"","tags":[],"variants":[{"id":0,"label":"200г","price":100,"stop":false}]},{"id":9134,"name":"Цибулеві кільця","section":"Кухня","cat":"Холодні та гарячі закуски","comp":"","tags":[],"variants":[{"id":0,"label":"200г","price":100,"stop":false}]},{"id":3073,"name":"Курячі крильця BBQ","section":"Кухня","cat":"Холодні та гарячі закуски","comp":"","tags":[],"variants":[{"id":0,"label":"280г","price":150,"stop":false}]},{"id":3077,"name":"Сирне плато","section":"Кухня","cat":"Холодні та гарячі закуски","comp":"Сир дор блю, пармезан, моцарела, фета, твердий сир, інжир, груша.","tags":[],"variants":[{"id":0,"label":"170г","price":135,"stop":false}]},{"id":3072,"name":"Сирні кульки з медово-гірчичним соусом","section":"Кухня","cat":"Холодні та гарячі закуски","comp":"","tags":[],"variants":[{"id":0,"label":"280г","price":160,"stop":false}]},{"id":3078,"name":"Карпачо з трьох видів сала","section":"Кухня","cat":"Холодні та гарячі закуски","comp":"","tags":[],"variants":[{"id":0,"label":"240г","price":140,"stop":false}]},{"id":4627,"name":"М‘ясна нарізка","section":"Кухня","cat":"Холодні та гарячі закуски","comp":"Прошуто, шинка, бекон, салямі, оливки, маслини.","tags":[],"variants":[{"id":0,"label":"230г","price":150,"stop":false}]},{"id":4929,"name":"Фірмова пивна дошка","section":"Кухня","cat":"Холодні та гарячі закуски","comp":"Курячі стріпси, палички з моцарели, картопляні кульки, цибулеві кільця та два соуси. (Ідеальний вибір для компанії.)","tags":[],"variants":[{"id":0,"label":"850г","price":430,"stop":false}]},{"id":11041,"name":"Креветки з соусом Тартар","section":"Кухня","cat":"Холодні та гарячі закуски","comp":"","tags":["Новинка"],"variants":[{"id":0,"label":"150г","price":230,"stop":false}]},{"id":8671,"name":"Курячі стріпси","section":"Кухня","cat":"Холодні та гарячі закуски","comp":"","tags":[],"variants":[{"id":0,"label":"200г","price":120,"stop":false}]},{"id":9567,"name":"Картопляні кульки","section":"Кухня","cat":"Холодні та гарячі закуски","comp":"","tags":[],"variants":[{"id":0,"label":"200г","price":100,"stop":false}]},{"id":3084,"name":"З куркою та ананасом","section":"Кухня","cat":"Салати","comp":"Філе куряче, ананас, помідори, салат айсберг, яйця перепелині, пармезан. (Салат з куркою та ананасом з медово-гірчичною заправкою.)","tags":[],"variants":[{"id":0,"label":"230г","price":150,"stop":false}]},{"id":8413,"name":"Салат з бринзою та беконом","section":"Кухня","cat":"Салати","comp":"Листя салату, Бекон, Бринза, Чері, Грецький горіх, Медово-гірчичний соус","tags":[],"variants":[{"id":0,"label":"205г","price":140,"stop":false}]},{"id":3082,"name":"Цезар з куркою","section":"Кухня","cat":"Салати","comp":"Філе куряче, салат айсберг, помідори чері, яйця перепелині, пармезан, бекон, сухарі, фірмовий соус Цезар.","tags":[],"variants":[{"id":0,"label":"220г","price":150,"stop":false}]},{"id":3085,"name":"Салат Туно","section":"Кухня","cat":"Салати","comp":"Тунець, яйця перепелині, огірок, листя салату, помідори.","tags":[],"variants":[{"id":0,"label":"200г","price":155,"stop":false}]},{"id":3086,"name":"Пармський з грушею та прошуто","section":"Кухня","cat":"Салати","comp":"Прошуто, сир дор блю, інжир, помідори чері, огірок, груша, листя салату, рукола.","tags":[],"variants":[{"id":0,"label":"230г","price":165,"stop":false}]},{"id":7047,"name":"З мідіями та авокадо","section":"Кухня","cat":"Салати","comp":"Листя салату, Чері, Мідії, Авокадо, Мигдальні пластівці, Соус унагі та песто","tags":[],"variants":[{"id":0,"label":"200г","price":210,"stop":false}]},{"id":8536,"name":"Салат з Лососем","section":"Кухня","cat":"Салати","comp":"Листя салату, Айсберг, Вʼялені томати, Помідори чері, Лосось, Пармезан","tags":[],"variants":[{"id":0,"label":"220г","price":230,"stop":false}]},{"id":9025,"name":"Грецький","section":"Кухня","cat":"Салати","comp":"Чері, Перець, Оливки, маслини, Цибуля, Огірок, Рукола, Фета, Грісіні","tags":[],"variants":[{"id":0,"label":"230г","price":140,"stop":false}]},{"id":3083,"name":"Салат з в‘яленими томатами","section":"Кухня","cat":"Салати","comp":"В‘ялені томати, помідори чері, сир фета, маслини, оливки, листя салату. (Салат з в‘яленими томатами та медово-гірчичним соусом)","tags":[],"variants":[{"id":0,"label":"200г","price":150,"stop":false}]},{"id":3088,"name":"Курячий бульйон","section":"Кухня","cat":"Перші страви","comp":"Локшина тальятеле, перепелине яйце, куряче філе.","tags":[],"variants":[{"id":0,"label":"330г","price":70,"stop":false}]},{"id":3089,"name":"Сирно-грибний крем-суп","section":"Кухня","cat":"Перші страви","comp":"","tags":[],"variants":[{"id":0,"label":"300г","price":100,"stop":false}]},{"id":5406,"name":"Харачі з Свининою","section":"Кухня","cat":"Основні страви та гарніри","comp":"Свинина, Картопля, Гриби, Цибуля, Пармезан, Томатний соус","tags":[],"variants":[{"id":0,"label":"430г","price":220,"stop":false}]},{"id":5405,"name":"Харачі з Куркою","section":"Кухня","cat":"Основні страви та гарніри","comp":"Курка, Ананас, Картопля, Моцарела, Вершковий соус","tags":[],"variants":[{"id":0,"label":"400г","price":220,"stop":false}]},{"id":3098,"name":"Картопля фрі з сирним соусом та беконом","section":"Кухня","cat":"Основні страви та гарніри","comp":"","tags":[],"variants":[{"id":0,"label":"170/30г","price":90,"stop":false}]},{"id":3094,"name":"Стейк зі свинини","section":"Кухня","cat":"Основні страви та гарніри","comp":"Стейк зі свинини з соусом BBQ","tags":[],"variants":[{"id":0,"label":"100г","price":80,"stop":false}]},{"id":3099,"name":"Картопля по-селянськи","section":"Кухня","cat":"Основні страви та гарніри","comp":"Картопля по-селянськи з грибами","tags":[],"variants":[{"id":0,"label":"180г","price":80,"stop":false}]},{"id":4727,"name":"Стейк з курки","section":"Кухня","cat":"Основні страви та гарніри","comp":"","tags":[],"variants":[{"id":0,"label":"100г","price":70,"stop":false}]},{"id":7944,"name":"Фіш-енд-Чіпс","section":"Кухня","cat":"Основні страви та гарніри","comp":"Філе Хека, Картопля Фрі, Соус Корн","tags":[],"variants":[{"id":0,"label":"300г","price":240,"stop":false}]},{"id":3102,"name":"Удон з куркою","section":"Кухня","cat":"Основні страви та гарніри","comp":"Удон з куркою та овочами в соусі солодкий чилі","tags":["Гостре"],"variants":[{"id":0,"label":"270г","price":220,"stop":false}]},{"id":3096,"name":"Куряче філе","section":"Кухня","cat":"Основні страви та гарніри","comp":"Фаршироване бринзою та шпинатом з фірмовим сирним соусом.","tags":[],"variants":[{"id":0,"label":"220г","price":190,"stop":false}]},{"id":3101,"name":"Удон з морепродуктами","section":"Кухня","cat":"Основні страви та гарніри","comp":"Удон з морепродуктами та овочами в устричному соусі","tags":[],"variants":[{"id":0,"label":"280г","price":260,"stop":false}]},{"id":11044,"name":"Kids Мікс","section":"Кухня","cat":"Основні страви та гарніри","comp":"Сирні палочки, Картопляні кульки, Курячі нагетси, Пельмені фрі, Картопля фрі, Соус","tags":["Новинка"],"variants":[{"id":0,"label":"950г","price":650,"stop":false}]},{"id":11061,"name":"Курячий сет","section":"Кухня","cat":"Основні страви та гарніри","comp":"Курячий стейк, Ковбаски курячі, Крила BBQ, Картопля Фрі, Цибулеві кільця, Овочі-гриль, Лаваш, Овочі мариновані","tags":["Новинка"],"variants":[{"id":0,"label":"1800г","price":950,"stop":false}]},{"id":3100,"name":"Овочі гриль","section":"Кухня","cat":"Основні страви та гарніри","comp":"Кабачок, баклажан, броколі, перець болгарський, помідори, печериці, маринад.","tags":[],"variants":[{"id":0,"label":"220г","price":170,"stop":false}]},{"id":8670,"name":"Ковбаски курячі BBQ","section":"Кухня","cat":"Основні страви та гарніри","comp":"","tags":[],"variants":[{"id":0,"label":"100г","price":75,"stop":false}]},{"id":9621,"name":"Картопляні Діпи","section":"Кухня","cat":"Основні страви та гарніри","comp":"","tags":[],"variants":[{"id":0,"label":"180/50г","price":100,"stop":false}]},{"id":9633,"name":"Сковорідка з куркою","section":"Кухня","cat":"Основні страви та гарніри","comp":"Броколі, Перець, Гриби, Цибуля, Морква, Курка","tags":[],"variants":[{"id":0,"label":"300г","price":190,"stop":false}]},{"id":11314,"name":"Шашлик курячий","section":"Кухня","cat":"Страви з тандиру","comp":"","tags":[],"variants":[{"id":0,"label":"1кг","price":750,"stop":false}]},{"id":11315,"name":"Шашлик свинний","section":"Кухня","cat":"Страви з тандиру","comp":"","tags":[],"variants":[{"id":0,"label":"1кг","price":800,"stop":false}]},{"id":11317,"name":"Скумбрія","section":"Кухня","cat":"Страви з тандиру","comp":"","tags":[],"variants":[{"id":0,"label":"1 шт","price":350,"stop":false}]},{"id":3103,"name":"Чізкейк Нью Йорк","section":"Кухня","cat":"Десерти","comp":"","tags":[],"variants":[{"id":0,"label":"100г","price":70,"stop":false}]},{"id":8290,"name":"Сирники","section":"Кухня","cat":"Десерти","comp":"","tags":[],"variants":[{"id":0,"label":"250г","price":125,"stop":false}]},{"id":3104,"name":"Шоколадний фондан з морозивом Сіміфредо","section":"Кухня","cat":"Десерти","comp":"","tags":[],"variants":[{"id":0,"label":"Порція","price":90,"stop":false}]},{"id":3105,"name":"Морозиво власного виробництва","section":"Кухня","cat":"Десерти","comp":"Морозиво власного виробництва Сіміфредо","tags":[],"variants":[{"id":0,"label":"3 кульки","price":97,"stop":false}]},{"id":4628,"name":"Медово-гірчичний","section":"Кухня","cat":"Соуси","comp":"","tags":[],"variants":[{"id":0,"label":"30г","price":20,"stop":false}]},{"id":4629,"name":"Сирний","section":"Кухня","cat":"Соуси","comp":"","tags":[],"variants":[{"id":0,"label":"30г","price":20,"stop":false}]},{"id":4724,"name":"BBQ","section":"Кухня","cat":"Соуси","comp":"","tags":[],"variants":[{"id":0,"label":"30г","price":20,"stop":false}]},{"id":7841,"name":"Шрірача","section":"Кухня","cat":"Соуси","comp":"","tags":[],"variants":[{"id":0,"label":"15г","price":20,"stop":false}]},{"id":7842,"name":"Цезар","section":"Кухня","cat":"Соуси","comp":"","tags":[],"variants":[{"id":0,"label":"30г","price":20,"stop":false}]},{"id":7843,"name":"Солодкий чилі","section":"Кухня","cat":"Соуси","comp":"","tags":[],"variants":[{"id":0,"label":"30г","price":20,"stop":false}]},{"id":9622,"name":"Соус Чедер","section":"Кухня","cat":"Соуси","comp":"","tags":[],"variants":[{"id":0,"label":"50г","price":35,"stop":false}]},{"id":4783,"name":"Грінки","section":"Кухня","cat":"Хліб","comp":"","tags":[],"variants":[{"id":0,"label":"60г","price":16,"stop":false}]},{"id":4781,"name":"Хліб","section":"Кухня","cat":"Хліб","comp":"Білий/чорний","tags":[],"variants":[{"id":0,"label":"Шматок","price":4,"stop":false}]},{"id":4782,"name":"Лаваш","section":"Кухня","cat":"Хліб","comp":"","tags":[],"variants":[{"id":0,"label":"250г","price":45,"stop":false}]},{"id":10510,"name":"Канапка з Лососем","section":"Кухня","cat":"Страви за передзамовленням","comp":"","tags":[],"variants":[{"id":0,"label":"1шт","price":50,"stop":false}]},{"id":11388,"name":"Салат Крабовий","section":"Кухня","cat":"Страви за передзамовленням","comp":"","tags":[],"variants":[{"id":0,"label":"300г","price":220,"stop":false}]},{"id":11390,"name":"Хрустка Тілапія","section":"Кухня","cat":"Страви за передзамовленням","comp":"","tags":[],"variants":[{"id":0,"label":"450г","price":260,"stop":false}]},{"id":11387,"name":"Шуба в млинці","section":"Кухня","cat":"Страви за передзамовленням","comp":"","tags":[],"variants":[{"id":0,"label":"230г","price":240,"stop":false}]},{"id":9148,"name":"Сет Тарталеток","section":"Кухня","cat":"Страви за передзамовленням","comp":"","tags":[],"variants":[{"id":0,"label":"12шт","price":290,"stop":false}]},{"id":9149,"name":"Карпачо з Лосося","section":"Кухня","cat":"Страви за передзамовленням","comp":"","tags":[],"variants":[{"id":0,"label":"200г","price":250,"stop":false}]},{"id":4814,"name":"Форель","section":"Кухня","cat":"Страви за передзамовленням","comp":"","tags":[],"variants":[{"id":0,"label":"100г","price":80,"stop":false}]},{"id":8537,"name":"Сет Брускет","section":"Кухня","cat":"Страви за передзамовленням","comp":"","tags":[],"variants":[{"id":0,"label":"4шт","price":140,"stop":false}]},{"id":8546,"name":"Млинці з бананом XL","section":"Кухня","cat":"Страви за передзамовленням","comp":"","tags":[],"variants":[{"id":0,"label":"400г","price":210,"stop":false}]},{"id":8839,"name":"Спрінг-роли","section":"Кухня","cat":"Страви за передзамовленням","comp":"Млинець, Крем-сир, Авокадо, Лосось, Соус Унагі","tags":[],"variants":[{"id":0,"label":"220г","price":225,"stop":false}]},{"id":10157,"name":"Закуска з Салямі","section":"Кухня","cat":"Страви за передзамовленням","comp":"","tags":[],"variants":[{"id":0,"label":"1шт","price":45,"stop":false}]},{"id":10158,"name":"Канапка з Оселедцем","section":"Кухня","cat":"Страви за передзамовленням","comp":"","tags":[],"variants":[{"id":0,"label":"1шт","price":40,"stop":false}]},{"id":10159,"name":"Канапка зі Шпротами","section":"Кухня","cat":"Страви за передзамовленням","comp":"","tags":[],"variants":[{"id":0,"label":"1шт","price":45,"stop":false}]},{"id":10152,"name":"Пенне","section":"Кухня","cat":"Страви за передзамовленням","comp":"Канапешки з ікрою (20 шт)","tags":[],"variants":[{"id":0,"label":"Порція","price":330,"stop":false}]},{"id":10153,"name":"Закуска з Лососем","section":"Кухня","cat":"Страви за передзамовленням","comp":"","tags":[],"variants":[{"id":0,"label":"1шт","price":55,"stop":false}]},{"id":10160,"name":"Різносоли","section":"Кухня","cat":"Страви за передзамовленням","comp":"","tags":[],"variants":[{"id":0,"label":"520г","price":230,"stop":false}]},{"id":10161,"name":"Козацька закуска","section":"Кухня","cat":"Страви за передзамовленням","comp":"","tags":[],"variants":[{"id":0,"label":"500г","price":180,"stop":false}]},{"id":10162,"name":"Рулетик з Шинкою","section":"Кухня","cat":"Страви за передзамовленням","comp":"","tags":[],"variants":[{"id":0,"label":"1шт","price":50,"stop":false}]},{"id":9453,"name":"Дошка закусок","section":"Кухня","cat":"Страви за передзамовленням","comp":"","tags":[],"variants":[{"id":0,"label":"1100г","price":570,"stop":false}]},{"id":11399,"name":"Швепс","section":"Бар","cat":"Напої","comp":"","tags":[],"variants":[{"id":0,"label":"1л","price":60,"stop":false}]},{"id":3217,"name":"Вода мінеральна Bon aqua","section":"Бар","cat":"Напої","comp":"","tags":[],"variants":[{"id":0,"label":"0,5л","price":35,"stop":false},{"id":1227,"label":"1л","price":45,"stop":false}]},{"id":3215,"name":"Sprite","section":"Бар","cat":"Напої","comp":"","tags":[],"variants":[{"id":0,"label":"0,5л","price":50,"stop":false},{"id":526,"label":"1,25л","price":70,"stop":false}]},{"id":3213,"name":"Pepsi скло","section":"Бар","cat":"Напої","comp":"","tags":[],"variants":[{"id":0,"label":"250мл","price":60,"stop":false}]},{"id":3216,"name":"Fanta","section":"Бар","cat":"Напої","comp":"","tags":[],"variants":[{"id":0,"label":"1,25л","price":70,"stop":false}]},{"id":3212,"name":"Сік Sandora, Jaffa","section":"Бар","cat":"Напої","comp":"В асортименті.","tags":[],"variants":[{"id":0,"label":"200мл","price":40,"stop":false},{"id":522,"label":"300мл","price":55,"stop":false},{"id":523,"label":"Упаковка 0,95л","price":140,"stop":false}]},{"id":3214,"name":"Pepsi","section":"Бар","cat":"Напої","comp":"","tags":[],"variants":[{"id":0,"label":"0,5л","price":50,"stop":false},{"id":524,"label":"0.75л","price":60,"stop":false},{"id":1918,"label":"1.75л","price":100,"stop":false}]},{"id":8291,"name":"Поляна Квасова у склі","section":"Бар","cat":"Напої","comp":"","tags":[],"variants":[{"id":0,"label":"0,5л","price":75,"stop":false}]},{"id":8192,"name":"Coca-Cola","section":"Бар","cat":"Напої","comp":"","tags":[],"variants":[{"id":0,"label":"0,5л","price":50,"stop":false},{"id":1260,"label":"1,25л","price":70,"stop":false}]},{"id":8193,"name":"Coca-Cola Скло","section":"Бар","cat":"Напої","comp":"","tags":[],"variants":[{"id":0,"label":"0,25л","price":60,"stop":false}]},{"id":7046,"name":"Енергетик Burn","section":"Бар","cat":"Напої","comp":"","tags":[],"variants":[{"id":0,"label":"0,250л","price":60,"stop":false}]},{"id":8977,"name":"Енергетик Battery","section":"Бар","cat":"Напої","comp":"","tags":[],"variants":[{"id":0,"label":"0,5л","price":65,"stop":false}]},{"id":3958,"name":"Лате","section":"Бар","cat":"Кава","comp":"","tags":[],"variants":[{"id":0,"label":"190мл","price":50,"stop":false}]},{"id":3955,"name":"Капучино","section":"Бар","cat":"Кава","comp":"","tags":[],"variants":[{"id":0,"label":"185мл","price":50,"stop":false}]},{"id":10845,"name":"Американо з молоком","section":"Бар","cat":"Кава","comp":"","tags":[],"variants":[{"id":0,"label":"150мл","price":45,"stop":false}]},{"id":3951,"name":"Еспресо","section":"Бар","cat":"Кава","comp":"","tags":[],"variants":[{"id":0,"label":"30мл","price":40,"stop":false}]},{"id":3957,"name":"Флет вайт","section":"Бар","cat":"Кава","comp":"Напій складається з подвійної порції еспресо (допіо) та молока, яке нагрівається парою і збивається до стану піни","tags":[],"variants":[{"id":0,"label":"260мл","price":70,"stop":false}]},{"id":5290,"name":"Арахісове Лате","section":"Бар","cat":"Кава","comp":"","tags":[],"variants":[{"id":0,"label":"270мл","price":75,"stop":false}]},{"id":3952,"name":"Еспресо мак‘ято","section":"Бар","cat":"Кава","comp":"","tags":[],"variants":[{"id":0,"label":"50мл","price":45,"stop":false}]},{"id":3953,"name":"Допіо","section":"Бар","cat":"Кава","comp":"","tags":[],"variants":[{"id":0,"label":"60мл","price":60,"stop":false}]},{"id":3954,"name":"Американо","section":"Бар","cat":"Кава","comp":"","tags":[],"variants":[{"id":0,"label":"150мл","price":40,"stop":false}]},{"id":3959,"name":"Глясе","section":"Бар","cat":"Кава","comp":"Холодний напій на основі кави з додаванням морозива","tags":[],"variants":[{"id":0,"label":"170мл","price":70,"stop":false}]},{"id":6350,"name":"Айс Лате","section":"Бар","cat":"Кава","comp":"","tags":[],"variants":[{"id":0,"label":"250мл","price":70,"stop":false}]},{"id":8424,"name":"Раф Ванільний","section":"Бар","cat":"Кава","comp":"","tags":[],"variants":[{"id":0,"label":"250мл","price":75,"stop":false}]},{"id":8425,"name":"Раф Мигдальний","section":"Бар","cat":"Кава","comp":"","tags":[],"variants":[{"id":0,"label":"250мл","price":75,"stop":false}]},{"id":8412,"name":"Смузі Манго-Банан","section":"Бар","cat":"Холодні напої","comp":"Пюре манго, Сік, Банан","tags":[],"variants":[{"id":0,"label":"300мл","price":100,"stop":false}]},{"id":3119,"name":"Піна колада б/а","section":"Бар","cat":"Холодні напої","comp":"Вершки, сироп, сік.","tags":[],"variants":[{"id":0,"label":"300мл","price":85,"stop":false}]},{"id":3117,"name":"Мілкшейк","section":"Бар","cat":"Холодні напої","comp":"Топінги в асортименті:, -банан, -полуниця, -лісові ягоди, -шоколад, -карамель, -вишня, та інші","tags":[],"variants":[{"id":0,"label":"270мл","price":85,"stop":false}]},{"id":3120,"name":"Джміль","section":"Бар","cat":"Холодні напої","comp":"Еспресо, сік, сироп.","tags":[],"variants":[{"id":0,"label":"200мл","price":80,"stop":false}]},{"id":3115,"name":"Лимонад Манго-Маракуя","section":"Бар","cat":"Холодні напої","comp":"","tags":[],"variants":[{"id":0,"label":"400мл","price":80,"stop":false}]},{"id":6900,"name":"Лимонад Яблуко-Селера","section":"Бар","cat":"Холодні напої","comp":"","tags":[],"variants":[{"id":0,"label":"400мл","price":80,"stop":false}]},{"id":8428,"name":"Лимонад Яблуко-Кокос-Лаванда","section":"Бар","cat":"Холодні напої","comp":"","tags":[],"variants":[{"id":0,"label":"400мл","price":80,"stop":false}]},{"id":9451,"name":"Лимонад Ананас-Ківі-Базилік","section":"Бар","cat":"Холодні напої","comp":"","tags":[],"variants":[{"id":0,"label":"400мл","price":80,"stop":false}]},{"id":9452,"name":"Лимонад Лимонний Бітер","section":"Бар","cat":"Холодні напої","comp":"","tags":[],"variants":[{"id":0,"label":"400мл","price":80,"stop":false}]},{"id":3110,"name":"Nesquik","section":"Бар","cat":"Гарячі напої","comp":"","tags":[],"variants":[{"id":0,"label":"150мл","price":50,"stop":false}]},{"id":3112,"name":"Чай живий","section":"Бар","cat":"Гарячі напої","comp":"Чай власного виробництва, Наявність смаків запитуйте у офіціанта","tags":[],"variants":[{"id":0,"label":"250мл","price":60,"stop":false}]},{"id":10492,"name":"Чай Заварний","section":"Бар","cat":"Гарячі напої","comp":"","tags":[],"variants":[{"id":0,"label":"250мл","price":40,"stop":false}]},{"id":3092,"name":"В асортименті","section":"Бар","cat":"Крафтові наливки","comp":"","tags":[],"variants":[{"id":0,"label":"50г","price":32,"stop":false}]},{"id":3091,"name":"Сет з 5 видів","section":"Бар","cat":"Крафтові наливки","comp":"5 видів наливок по 50г","tags":[],"variants":[{"id":0,"label":"250г","price":150,"stop":false}]},{"id":3093,"name":"Пляшка","section":"Бар","cat":"Крафтові наливки","comp":"","tags":[],"variants":[{"id":0,"label":"500мл","price":260,"stop":false}]},{"id":3172,"name":"Фірмовий коктейль Loft","section":"Бар","cat":"Алкогольні коктейлі","comp":"Віскі, амарето, фреш, кола, лимон","tags":[],"variants":[{"id":0,"label":"200мл","price":140,"stop":false}]},{"id":3174,"name":"Лонг Айленд Айс Ті","section":"Бар","cat":"Алкогольні коктейлі","comp":"Капітан морган, горілка, текіла, джин, тріпл сек, фреш, сироп, кола, лимон","tags":[],"variants":[{"id":0,"label":"275мл","price":230,"stop":false}]},{"id":3176,"name":"Маргарита","section":"Бар","cat":"Алкогольні коктейлі","comp":"Текіла, тріпл сек, фреш, сироп, лайм","tags":[],"variants":[{"id":0,"label":"135мл","price":170,"stop":false}]},{"id":3189,"name":"Блакитна лагуна","section":"Бар","cat":"Алкогольні коктейлі","comp":"Блю кюрасао, горілка, спрайт, фреш.","tags":[],"variants":[{"id":0,"label":"240мл","price":140,"stop":false}]},{"id":3178,"name":"Розова пантера","section":"Бар","cat":"Алкогольні коктейлі","comp":"Амарето, горілка, сироп, вершки.","tags":[],"variants":[{"id":0,"label":"125мл","price":140,"stop":false}]},{"id":3181,"name":"Май Тай","section":"Бар","cat":"Алкогольні коктейлі","comp":"Капітан морган, амарето, сік.","tags":[],"variants":[{"id":0,"label":"280мл","price":180,"stop":false}]},{"id":3183,"name":"Текіла санрайз","section":"Бар","cat":"Алкогольні коктейлі","comp":"Текіла, сироп, сік.","tags":[],"variants":[{"id":0,"label":"220мл","price":180,"stop":false}]},{"id":3173,"name":"Гранатовий віскі","section":"Бар","cat":"Алкогольні коктейлі","comp":"Віскі, сік","tags":[],"variants":[{"id":0,"label":"160мл","price":150,"stop":false}]},{"id":3184,"name":"Мохіто","section":"Бар","cat":"Алкогольні коктейлі","comp":"Капітан морган, сироп, м‘ята, лайм, спрайт.","tags":[],"variants":[{"id":0,"label":"320мл","price":150,"stop":false}]},{"id":4809,"name":"Роуз","section":"Бар","cat":"Алкогольні коктейлі","comp":"Апероль, брют, сік, сироп.","tags":[],"variants":[{"id":0,"label":"300мл","price":220,"stop":false}]},{"id":4808,"name":"Свізл","section":"Бар","cat":"Алкогольні коктейлі","comp":"Абсент, сік, швепс, сироп.","tags":[],"variants":[{"id":0,"label":"275мл","price":210,"stop":false}]},{"id":3180,"name":"Джин тонік","section":"Бар","cat":"Алкогольні коктейлі","comp":"Джин, швепс, лайм, огірок.","tags":[],"variants":[{"id":0,"label":"210мл","price":150,"stop":false}]},{"id":3192,"name":"Секс на пляжі","section":"Бар","cat":"Алкогольні коктейлі","comp":"Горілка, сироп, сік","tags":[],"variants":[{"id":0,"label":"275мл","price":160,"stop":false}]},{"id":10883,"name":"Сицилія","section":"Бар","cat":"Алкогольні коктейлі","comp":"","tags":[],"variants":[{"id":0,"label":"320мл","price":190,"stop":false}]},{"id":3188,"name":"Апероль шприц","section":"Бар","cat":"Алкогольні коктейлі","comp":"Апероль, просеко.","tags":[],"variants":[{"id":0,"label":"260мл","price":200,"stop":false}]},{"id":11301,"name":"Солодка Пані","section":"Бар","cat":"Алкогольні коктейлі","comp":"Джин, Тріплсек, Сік, Сироп","tags":[],"variants":[{"id":0,"label":"90мл","price":150,"stop":false}]},{"id":11304,"name":"Апероль Сауер","section":"Бар","cat":"Алкогольні коктейлі","comp":"Апероль, Сік, Сироп, Білок","tags":[],"variants":[{"id":0,"label":"90мл","price":160,"stop":false}]},{"id":11302,"name":"Мигдальна Ніч","section":"Бар","cat":"Алкогольні коктейлі","comp":"Віскі, Кавовий лікер, Мигдальний лікер","tags":[],"variants":[{"id":0,"label":"70мл","price":160,"stop":false}]},{"id":11305,"name":"Тріпл Сек Сауер","section":"Бар","cat":"Алкогольні коктейлі","comp":"Тріплсек, Сироп, Сік, Білок","tags":[],"variants":[{"id":0,"label":"85мл","price":160,"stop":false}]},{"id":11306,"name":"Пізанг Сауер","section":"Бар","cat":"Алкогольні коктейлі","comp":"Пізанг, Сік, Сироп, Ром, Білок","tags":[],"variants":[{"id":0,"label":"95мл","price":160,"stop":false}]},{"id":11307,"name":"Кокосовий Сауер","section":"Бар","cat":"Алкогольні коктейлі","comp":"Лікер, Ром, Сік, Сироп, Білок","tags":[],"variants":[{"id":0,"label":"95мл","price":160,"stop":false}]},{"id":11303,"name":"Мідорі Сауер","section":"Бар","cat":"Алкогольні коктейлі","comp":"Пізанг, Джин, Сік, Сироп, Білок","tags":[],"variants":[{"id":0,"label":"95мл","price":160,"stop":false}]},{"id":11308,"name":"Лондон Джин Сауер","section":"Бар","cat":"Алкогольні коктейлі","comp":"Джин, Сік, Сироп, Білок","tags":[],"variants":[{"id":0,"label":"90мл","price":160,"stop":false}]},{"id":11309,"name":"Грін Екзотік","section":"Бар","cat":"Алкогольні коктейлі","comp":"Ром, Пізанг, Сік","tags":[],"variants":[{"id":0,"label":"160мл","price":180,"stop":false}]},{"id":11310,"name":"Клавер Клаб","section":"Бар","cat":"Алкогольні коктейлі","comp":"Джин, Сік, Сироп","tags":[],"variants":[{"id":0,"label":"90мл","price":160,"stop":false}]},{"id":11311,"name":"Віскі Сауер","section":"Бар","cat":"Алкогольні коктейлі","comp":"ВІскі, Сік, Сироп, Білок","tags":[],"variants":[{"id":0,"label":"95мл","price":160,"stop":false}]},{"id":3179,"name":"Піна колада","section":"Бар","cat":"Алкогольні коктейлі","comp":"Капітан морган, сироп, сік, вершки.","tags":[],"variants":[{"id":0,"label":"300мл","price":180,"stop":false}]},{"id":3197,"name":"Б-52","section":"Бар","cat":"Шоти","comp":"Кавовий лікер, моліс, тріпл сек.","tags":[],"variants":[{"id":0,"label":"60мл","price":70,"stop":false}]},{"id":3195,"name":"Зелений мексиканець","section":"Бар","cat":"Шоти","comp":"Пізан, фреш, текіла.","tags":[],"variants":[{"id":0,"label":"60мл","price":75,"stop":false}]},{"id":3198,"name":"Самбука","section":"Бар","cat":"Шоти","comp":"Подається у підпаленому вигляді.","tags":[],"variants":[{"id":0,"label":"50мл","price":65,"stop":false}]},{"id":3196,"name":"Хіросіма","section":"Бар","cat":"Шоти","comp":"Абсент, моліс, самбука, гренадін. (Можлива подача з підпалом.)","tags":[],"variants":[{"id":0,"label":"60мл","price":85,"stop":false}]},{"id":3200,"name":"Kronenbourg 1664 Blanc","section":"Бар","cat":"Пиво на розлив","comp":"","tags":[],"variants":[{"id":0,"label":"300мл","price":45,"stop":false},{"id":511,"label":"500мл","price":70,"stop":false}]},{"id":3201,"name":"Dunkel","section":"Бар","cat":"Пиво на розлив","comp":"","tags":[],"variants":[{"id":0,"label":"300мл","price":45,"stop":false},{"id":512,"label":"500мл","price":70,"stop":false}]},{"id":3202,"name":"Львівське 1715","section":"Бар","cat":"Пиво на розлив","comp":"","tags":[],"variants":[{"id":0,"label":"300мл","price":40,"stop":false},{"id":513,"label":"500мл","price":60,"stop":false}]},{"id":5153,"name":"Пиво Б/А","section":"Бар","cat":"Пиво на розлив","comp":"","tags":[],"variants":[{"id":0,"label":"0,45л","price":60,"stop":false}]},{"id":8020,"name":"Шато Кахети Цинандали","section":"Бар","cat":"Вино","comp":"","tags":["Біле сухе"],"variants":[{"id":0,"label":"100мл","price":65,"stop":false},{"id":1251,"label":"0,75л","price":320,"stop":false}]},{"id":9131,"name":"El Convertido","section":"Бар","cat":"Вино","comp":"","tags":["Біле сухе","Червоне сухе"],"variants":[{"id":0,"label":"0.75л","price":350,"stop":false},{"id":1470,"label":"100мл","price":70,"stop":false}]},{"id":11340,"name":"Kristi Valley Belle Melanie","section":"Бар","cat":"Вино","comp":"","tags":["Червоне н/с"],"variants":[{"id":0,"label":"100мл","price":70,"stop":false},{"id":1897,"label":"0,75л","price":350,"stop":false}]},{"id":11341,"name":"Kristi Valley Chatelain Clemont","section":"Бар","cat":"Вино","comp":"","tags":["Біле н/с"],"variants":[{"id":0,"label":"100мл","price":70,"stop":false},{"id":1898,"label":"0.75л","price":350,"stop":false}]},{"id":11345,"name":"Tierra Eden","section":"Бар","cat":"Вино","comp":"","tags":["Біле сухе"],"variants":[{"id":0,"label":"0,75л","price":300,"stop":false},{"id":1900,"label":"100мл","price":60,"stop":false}]},{"id":11346,"name":"Pilots wine","section":"Бар","cat":"Вино","comp":"","tags":["Біле сухе","Червоне сухе"],"variants":[{"id":0,"label":"0.75л","price":400,"stop":false},{"id":1901,"label":"100мл","price":90,"stop":false}]},{"id":11347,"name":"Nava parda","section":"Бар","cat":"Вино","comp":"","tags":["Біле сухе"],"variants":[{"id":0,"label":"0.75л","price":320,"stop":false},{"id":1902,"label":"100мл","price":65,"stop":false}]},{"id":11348,"name":"Шато Кахети Алазанська Долина","section":"Бар","cat":"Вино","comp":"","tags":["Біле н/с","Червоне н/с"],"variants":[{"id":0,"label":"0,75л","price":320,"stop":false},{"id":1903,"label":"100мл","price":65,"stop":false}]},{"id":11354,"name":"Fiorelli Fragolino","section":"Бар","cat":"Ігристі","comp":"","tags":["Червоне н/с"],"variants":[{"id":0,"label":"0.75л","price":250,"stop":false}]},{"id":11355,"name":"Turino","section":"Бар","cat":"Ігристі","comp":"","tags":["Біле н/с","Червоне н/с"],"variants":[{"id":0,"label":"0,75л","price":240,"stop":false}]},{"id":11356,"name":"Pierre Charmant","section":"Бар","cat":"Ігристі","comp":"","tags":["Біле н/с"],"variants":[{"id":0,"label":"0,75л","price":320,"stop":false}]},{"id":4785,"name":"Fragolino Rosso","section":"Бар","cat":"Ігристі","comp":"Червоне н/c","tags":["Червоне н/с"],"variants":[{"id":0,"label":"0,75л","price":240,"stop":false}]},{"id":4726,"name":"Prosecco","section":"Бар","cat":"Ігристі","comp":"","tags":["Біле сухе"],"variants":[{"id":0,"label":"0,75л","price":300,"stop":false}]},{"id":4786,"name":"Fragolino Bianco","section":"Бар","cat":"Ігристі","comp":"Біле н/с","tags":["Біле н/с"],"variants":[{"id":0,"label":"0,75л","price":240,"stop":false}]},{"id":8518,"name":"Вечірній Київ с/а","section":"Бар","cat":"Ігристі","comp":"","tags":[],"variants":[{"id":0,"label":"0,75л","price":220,"stop":false}]},{"id":8519,"name":"Silver Breeze","section":"Бар","cat":"Ігристі","comp":"","tags":["Біле н/с"],"variants":[{"id":0,"label":"0,75л","price":320,"stop":false}]},{"id":8182,"name":"Shereuli 5*","section":"Бар","cat":"Бренді","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":82,"stop":false},{"id":1259,"label":"0,5л","price":380,"stop":false}]},{"id":8427,"name":"Shereuli 3*","section":"Бар","cat":"Бренді","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":72,"stop":false},{"id":1306,"label":"0.5л","price":340,"stop":false}]},{"id":10150,"name":"Шато Кахеті 3*","section":"Бар","cat":"Бренді","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":74,"stop":false},{"id":1681,"label":"0,5л","price":350,"stop":false}]},{"id":10151,"name":"Шато Кахеті 4*","section":"Бар","cat":"Бренді","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":76,"stop":false},{"id":1682,"label":"0,5л","price":370,"stop":false}]},{"id":8883,"name":"Кахетурі 3*","section":"Бар","cat":"Бренді","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":70,"stop":false},{"id":1366,"label":"0,5л","price":330,"stop":false}]},{"id":8884,"name":"Кахетурі 5*","section":"Бар","cat":"Бренді","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":80,"stop":false},{"id":1367,"label":"0,5л","price":350,"stop":false}]},{"id":10490,"name":"Shereuli 4*","section":"Бар","cat":"Бренді","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":76,"stop":false},{"id":1737,"label":"0.5л","price":360,"stop":false}]},{"id":10491,"name":"Шато Кахеті 5*","section":"Бар","cat":"Бренді","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":80,"stop":false},{"id":1738,"label":"0.5л","price":390,"stop":false}]},{"id":3218,"name":"Lemberg","section":"Бар","cat":"Горілка","comp":"","tags":[],"variants":[{"id":0,"label":"0,7л","price":330,"stop":false},{"id":530,"label":"100мл","price":70,"stop":false},{"id":1146,"label":"0,5л","price":270,"stop":false}]},{"id":3221,"name":"Finlandia","section":"Бар","cat":"Горілка","comp":"","tags":[],"variants":[{"id":0,"label":"0,5л","price":400,"stop":false},{"id":532,"label":"100мл","price":100,"stop":false}]},{"id":5261,"name":"Hetman","section":"Бар","cat":"Горілка","comp":"","tags":[],"variants":[{"id":0,"label":"0,5л","price":280,"stop":false},{"id":810,"label":"100мл","price":70,"stop":false},{"id":1415,"label":"0,7л","price":350,"stop":false}]},{"id":11094,"name":"Helsinki","section":"Бар","cat":"Горілка","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":90,"stop":false},{"id":1816,"label":"0,5л","price":350,"stop":false}]},{"id":11095,"name":"Green Day Citrus","section":"Бар","cat":"Горілка","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":60,"stop":false},{"id":1817,"label":"0.5л","price":250,"stop":false}]},{"id":11096,"name":"Green Day Winter","section":"Бар","cat":"Горілка","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":60,"stop":false},{"id":1818,"label":"0,5л","price":250,"stop":false}]},{"id":4777,"name":"Medoff","section":"Бар","cat":"Горілка","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":60,"stop":false},{"id":1183,"label":"0,5л","price":220,"stop":false}]},{"id":4715,"name":"Лікер Pisang","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"0,7л","price":510,"stop":false},{"id":674,"label":"100мл","price":72,"stop":false},{"id":675,"label":"50мл","price":36,"stop":false}]},{"id":4712,"name":"Лікер Coconut","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"0,7л","price":470,"stop":false},{"id":668,"label":"100мл","price":72,"stop":false},{"id":669,"label":"50мл","price":36,"stop":false}]},{"id":4811,"name":"Jagermeister","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":128,"stop":false},{"id":691,"label":"0,5л","price":600,"stop":false},{"id":1186,"label":"0,7л","price":800,"stop":false},{"id":1473,"label":"1л","price":1000,"stop":false}]},{"id":4930,"name":"Віскі Vat 69","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":85,"stop":false},{"id":732,"label":"0,7л","price":530,"stop":false}]},{"id":4714,"name":"Лікер Blue Curacao","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"0,7л","price":530,"stop":false},{"id":672,"label":"100мл","price":76,"stop":false},{"id":673,"label":"50мл","price":38,"stop":false}]},{"id":4716,"name":"Текіла","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":91,"stop":false}]},{"id":4717,"name":"Джин","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":90,"stop":false}]},{"id":4720,"name":"Ром Capitan Morgan Spiced Gold","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":110,"stop":false},{"id":984,"label":"0,5л","price":500,"stop":false}]},{"id":4780,"name":"Віскі Jim Beam Bourbon","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":190,"stop":false},{"id":1181,"label":"1л","price":1500,"stop":false},{"id":1471,"label":"0,5л","price":900,"stop":false}]},{"id":4713,"name":"Лікер Triple Sec","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"0,7л","price":540,"stop":false},{"id":670,"label":"100мл","price":78,"stop":false},{"id":671,"label":"50мл","price":39,"stop":false}]},{"id":8180,"name":"Віскі Jim Beam Honey","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":190,"stop":false},{"id":1257,"label":"1л","price":1500,"stop":false}]},{"id":7811,"name":"Віскі Scottish Collie","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"0,5л","price":410,"stop":false},{"id":1225,"label":"100мл","price":85,"stop":false}]},{"id":4719,"name":"Ром Capitan Morgan Dark","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":115,"stop":false}]},{"id":11090,"name":"Ром Ashanti","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"0.5л","price":520,"stop":false},{"id":1813,"label":"100мл","price":115,"stop":false}]},{"id":8179,"name":"Віскі Jim Beam Apple","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":190,"stop":false},{"id":1256,"label":"1л","price":1500,"stop":false},{"id":1472,"label":"0,5л","price":900,"stop":false}]},{"id":7655,"name":"Віскі Jim Beam Red Stag","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":190,"stop":false},{"id":1182,"label":"1л","price":1500,"stop":false}]},{"id":10148,"name":"Віскі Clan MacGregor","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"100мл","price":120,"stop":false},{"id":1680,"label":"0.5л","price":600,"stop":false}]},{"id":8879,"name":"Віскі Jack Daniel`s Tennessee Honey","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"0.5л","price":920,"stop":false},{"id":1364,"label":"100мл","price":195,"stop":false}]},{"id":8880,"name":"Віскі Jack Daniel`s","section":"Бар","cat":"Елітний алкоголь","comp":"","tags":[],"variants":[{"id":0,"label":"0,5л","price":920,"stop":false},{"id":1365,"label":"100мл","price":195,"stop":false}]},{"id":3063,"name":"Soft","section":"Кальянна карта","cat":"Кальян","comp":"Використовуємо табаки:, 4.20 Light, SPAM","tags":[],"variants":[{"id":0,"label":"Soft","price":300,"stop":false}]},{"id":3064,"name":"Classic","section":"Кальянна карта","cat":"Кальян","comp":"Використовуємо табаки:, 4.20 Classic, Unity","tags":[],"variants":[{"id":0,"label":"Classic","price":350,"stop":false}]},{"id":3070,"name":"Лід","section":"Кальянна карта","cat":"Наповнення колби","comp":"Для приємнішого прохолодного куріння.","tags":[],"variants":[{"id":0,"label":"Лід у колбу","price":20,"stop":false}]},{"id":3067,"name":"Сік","section":"Кальянна карта","cat":"Наповнення колби","comp":"Для того щоб смак був більш яскравим, підбераємо сік, що співпадає за смаковими якостями з табаком.","tags":[],"variants":[{"id":0,"label":"Сік у колбу","price":40,"stop":false}]},{"id":3068,"name":"Вино","section":"Кальянна карта","cat":"Наповнення колби","comp":"Додає п‘янкий ефект.","tags":[],"variants":[{"id":0,"label":"Вино в колбу","price":60,"stop":false}]},{"id":3071,"name":"Базука на охолодження","section":"Кальянна карта","cat":"Наповнення колби","comp":"Додає прохолодного ефекту при курінні.","tags":[],"variants":[{"id":0,"label":"Базука","price":50,"stop":false}]},{"id":3066,"name":"Молоко","section":"Кальянна карта","cat":"Наповнення колби","comp":"Такий кальян має більш ніжний смак, ніж той, який на воді. Він більш приємний і м'який. І взагалі: молоко абсорбує шкідливі речовини.","tags":[],"variants":[{"id":0,"label":"Молоко в колбу","price":40,"stop":false}]}];
+
+/* ============================================================
+   Сховище — ключі збережено 1:1
+   ============================================================ */
+const STORAGE_KEYS = {
+  ORDERS: 'loft_waiter_orders_v1',
+  TABLES: 'loft_waiter_tables_v1',
+  ACTIVE_TABLE: 'loft_waiter_active_table_v1',
+  CUSTOM_DISHES: 'loft_waiter_custom_dishes_v1',
+  THEME: 'loft_waiter_theme_v1',
+  HISTORY: 'loft_waiter_history_v1'
+};
+
+let _lsCorrupt = false;
+function lsGet(k, fb) {
+  try {
+    const v = localStorage.getItem(k);
+    if (v === null) return fb;
+    const p = JSON.parse(v);
+    return p == null ? fb : p;
+  } catch (e) { _lsCorrupt = true; return fb; }
+}
+function lsRaw(k, fb) { try { const v = localStorage.getItem(k); return v === null ? fb : v; } catch (e) { return fb; } }
+const _lsFresh = lsRaw(STORAGE_KEYS.ORDERS, null) === null;
+
+const DEFAULT_TABLES = ['1','2','3','4','5','6','7','8','9','10','11','12','Бар','VIP'];
+const PAGE_SIZE = 40;
+
+/* ============================================================
+   Стан
+   ============================================================ */
+let state = {
+  tables: lsGet(STORAGE_KEYS.TABLES, DEFAULT_TABLES),
+  activeTable: lsRaw(STORAGE_KEYS.ACTIVE_TABLE, '1'),
+  orders: lsGet(STORAGE_KEYS.ORDERS, {}),
+  customDishes: lsGet(STORAGE_KEYS.CUSTOM_DISHES, []),
+  history: lsGet(STORAGE_KEYS.HISTORY, []),
+  search: '',
+  activeSection: 'Усі',
+  activeCat: 'Усі',
+  expandedOrderComp: {},
+  visibleLimit: PAGE_SIZE
+};
+
+if (!Array.isArray(state.tables) || !state.tables.length) state.tables = ['1'];
+if (!Array.isArray(state.customDishes)) state.customDishes = [];
+if (!Array.isArray(state.history)) state.history = [];
+if (!state.orders || typeof state.orders !== 'object' || Array.isArray(state.orders)) state.orders = {};
+Object.keys(state.orders).forEach(k => {
+  const o = state.orders[k];
+  if (!o || !Array.isArray(o.items)) state.orders[k] = { items: [], note: (o && o.note) || '' };
+});
+if (!state.tables.includes(state.activeTable)) {
+  state.activeTable = state.tables[0] || '1';
+}
+
+/* ============================================================
+   Утиліти
+   ============================================================ */
+function getAllDishes() {
+  return [...state.customDishes, ...BASE_MENU];
+}
+
+/* ============================================================
+   Надійне збереження: localStorage + IndexedDB + автокопії + архів
+   ============================================================ */
+const IDB = {
+  p: null,
+  open() {
+    if (this.p) return this.p;
+    this.p = new Promise((res) => {
+      try {
+        const r = indexedDB.open('loft_db', 1);
+        r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('kv'); d.createObjectStore('snaps', { keyPath: 'ts' }); };
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => res(null);
+      } catch (e) { res(null); }
+    });
+    return this.p;
+  },
+  async tx(store, mode, fn) {
+    const db = await this.open();
+    if (!db) return null;
+    return new Promise((res) => {
+      try {
+        const t = db.transaction(store, mode);
+        const rq = fn(t.objectStore(store));
+        t.oncomplete = () => res(rq && rq.result !== undefined ? rq.result : true);
+        t.onerror = t.onabort = () => res(null);
+      } catch (e) { res(null); }
+    });
+  }
+};
+
+function collectData() {
+  return { v: 1, orders: state.orders, tables: state.tables, activeTable: state.activeTable, customDishes: state.customDishes, history: state.history };
+}
+function dataHasContent(d) {
+  return !!d && ((d.orders && Object.values(d.orders).some(o => o && o.items && o.items.length)) || (d.customDishes && d.customDishes.length) || (d.history && d.history.length));
+}
+function ordersHaveItems() { return Object.values(state.orders).some(o => o && o.items && o.items.length); }
+
+let _lastSaved = null, _storageOk = true, _warned = false, _lastSnap = '';
+function saveState() {
+  const k = STORAGE_KEYS;
+  try {
+    localStorage.setItem(k.ORDERS, JSON.stringify(state.orders));
+    localStorage.setItem(k.TABLES, JSON.stringify(state.tables));
+    localStorage.setItem(k.ACTIVE_TABLE, state.activeTable);
+    localStorage.setItem(k.CUSTOM_DISHES, JSON.stringify(state.customDishes));
+    localStorage.setItem(k.HISTORY, JSON.stringify(state.history));
+    _storageOk = true;
+  } catch (e) { _storageOk = false; }
+  _lastSaved = new Date();
+  IDB.tx('kv', 'readwrite', s => s.put({ ...collectData(), ts: Date.now() }, 'state')).then(ok => {
+    if (!ok && !_storageOk) {
+      const b = document.getElementById('btnBackup');
+      if (b) b.classList.add('bad');
+      if (!_warned) { _warned = true; showToast('⚠ Не вдається зберегти! Зроби експорт (💾)', 5000); }
+    }
+  });
+  if (_storageOk) { const b = document.getElementById('btnBackup'); if (b) b.classList.remove('bad'); }
+}
+
+async function takeSnapshot(force) {
+  if (!force && !ordersHaveItems()) return;
+  const data = collectData();
+  const s = JSON.stringify(data);
+  if (!force && s === _lastSnap) return;
+  _lastSnap = s;
+  await IDB.tx('snaps', 'readwrite', st => st.put({ ts: Date.now(), data: JSON.parse(s) }));
+  const keys = await IDB.tx('snaps', 'readonly', st => st.getAllKeys());
+  if (Array.isArray(keys) && keys.length > 20) {
+    await IDB.tx('snaps', 'readwrite', st => { keys.slice(0, keys.length - 20).forEach(x => st.delete(x)); });
+  }
+}
+setInterval(() => takeSnapshot(false), 180000);
+
+function applyData(d) {
+  state.orders = d.orders && typeof d.orders === 'object' ? d.orders : {};
+  Object.keys(state.orders).forEach(k => { const o = state.orders[k]; if (!o || !Array.isArray(o.items)) state.orders[k] = { items: [], note: '' }; });
+  state.tables = Array.isArray(d.tables) && d.tables.length ? d.tables : DEFAULT_TABLES;
+  state.customDishes = Array.isArray(d.customDishes) ? d.customDishes : [];
+  state.history = Array.isArray(d.history) ? d.history : [];
+  state.activeTable = state.tables.includes(d.activeTable) ? d.activeTable : state.tables[0];
+  saveState();
+  rebuildSearchIndex();
+  renderAll();
+}
+
+/* Архів закритих столів */
+function archiveTable(table, snap) {
+  const total = snap.items.reduce((a, it) => a + it.price * it.qty, 0);
+  const entry = { id: uid(), table, ts: Date.now(), items: snap.items, note: snap.note || '', total };
+  state.history.unshift(entry);
+  if (state.history.length > 300) state.history.length = 300;
+  return entry.id;
+}
+function unarchive(id) { state.history = state.history.filter(h => h.id !== id); }
+
+/* Вікно «Збереження та копії» */
+const _tm = t => new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+async function renderBackup() {
+  const body = document.getElementById('backupBody');
+  let persisted = false;
+  try { persisted = await navigator.storage.persisted(); } catch (e) {}
+  const standalone = window.matchMedia('(display-mode: standalone)').matches;
+  let snaps = await IDB.tx('snaps', 'readonly', s => s.getAll());
+  const idbOk = Array.isArray(snaps);
+  snaps = idbOk ? snaps.slice().reverse() : [];
+  const recent = state.history.filter(h => h.ts >= Date.now() - 864e5);
+  const sum = recent.reduce((a, h) => a + h.total, 0);
+  const ok = v => v ? '✓' : '✗';
+  let h = `<p style="font-size:13px;color:var(--text-dim);margin:0 0 12px">
+    Останнє збереження: <b>${_lastSaved ? _lastSaved.toLocaleTimeString('uk-UA') : '—'}</b><br>
+    Сховище ${ok(_storageOk)} · Резервна база ${ok(idbOk)} · Захищене від очищення ${ok(persisted)} · Встановлено як застосунок ${ok(standalone)}</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button class="btn-secondary" data-act="export" style="padding:12px">⬇ Експорт у файл</button>
+      <button class="btn-secondary" data-act="import" style="padding:12px">⬆ Імпорт з файлу</button>
+    </div>
+    <div class="bk-h">Закриті столи за 24 год: ${recent.length} · ${sum} ₴</div>`;
+  h += recent.slice(0, 40).map(x => `<div class="bk-row"><span><b>${escapeHtml(formatTableTitle(x.table))}</b> · ${_tm(x.ts)} · ${x.items.length} поз. · ${x.total} ₴</span><button class="small-btn" data-act="hist" data-id="${escapeHtml(x.id)}">Відновити</button></div>`).join('') || '<div class="bk-row" style="color:var(--text-muted)">Поки порожньо</div>';
+  if (state.history.length) h += `<div style="margin-top:8px"><button class="small-btn danger" data-act="clearhist">Очистити архів</button></div>`;
+  h += `<div class="bk-h">Автокопії (кожні 3 хв, останні 20)</div>`;
+  h += snaps.map(x => {
+    const n = Object.values(x.data.orders || {}).reduce((a, o) => a + ((o && o.items) ? o.items.length : 0), 0);
+    return `<div class="bk-row"><span><b>${_tm(x.ts)}</b> · ${n} поз. у відкритих столах</span><button class="small-btn" data-act="snap" data-ts="${x.ts}">Відновити</button></div>`;
+  }).join('') || '<div class="bk-row" style="color:var(--text-muted)">Копій ще немає</div>';
+  body.innerHTML = h;
+}
+
+document.getElementById('btnBackup').addEventListener('click', () => { openModal('modalBackup'); renderBackup(); });
+document.getElementById('backupBody').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'export') {
+    const blob = new Blob([JSON.stringify(collectData(), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    const d = new Date();
+    a.href = URL.createObjectURL(blob);
+    a.download = `loft-backup-${d.toISOString().slice(0, 10)}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } else if (act === 'import') {
+    document.getElementById('importFile').click();
+  } else if (act === 'snap') {
+    const snaps = await IDB.tx('snaps', 'readonly', s => s.getAll());
+    const s = (Array.isArray(snaps) ? snaps : []).find(x => String(x.ts) === b.dataset.ts);
+    if (s && confirm(`Замінити поточні дані копією від ${_tm(s.ts)}?`)) {
+      await takeSnapshot(true);
+      applyData(s.data); renderBackup(); showToast('Відновлено з копії');
+    }
+  } else if (act === 'hist') {
+    const x = state.history.find(h => h.id === b.dataset.id);
+    if (!x) return;
+    const cur = state.orders[x.table];
+    if (cur && cur.items && cur.items.length && !confirm(`${formatTableTitle(x.table)} зараз не порожній. Замінити?`)) return;
+    state.orders[x.table] = { items: x.items.map(i => ({ ...i })), note: x.note || '' };
+    if (!state.tables.includes(x.table)) state.tables.push(x.table);
+    state.activeTable = x.table;
+    unarchive(x.id); saveState(); renderAll(); closeModals(); showToast('Стіл відновлено');
+  } else if (act === 'clearhist') {
+    if (confirm('Очистити архів закритих столів?')) { state.history = []; saveState(); renderBackup(); }
+  }
+});
+document.getElementById('importFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || typeof d !== 'object' || !d.orders || !d.tables) throw new Error('bad');
+    if (!confirm('Замінити поточні дані даними з файлу?')) return;
+    await takeSnapshot(true);
+    applyData(d); renderBackup(); showToast('Імпортовано');
+  } catch (err) { alert('Файл не схожий на резервну копію Loft'); }
+});
+
+/* Відновлення, якщо localStorage очистили/пошкодили */
+(async () => {
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  if (_lsFresh || _lsCorrupt) {
+    const r = await IDB.tx('kv', 'readonly', s => s.get('state'));
+    if (r && r !== true && dataHasContent(r)) { applyData(r); showToast('Дані відновлено з резервної бази', 3500); }
+  }
+})();
+
+/* Офлайн: service worker (працює при відкритті через https) */
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+
+/* debounce для нотаток — 300мс */
+let _saveDebounceTimer = null;
+function saveStateDebounced() {
+  clearTimeout(_saveDebounceTimer);
+  _saveDebounceTimer = setTimeout(saveState, 300);
+}
+
+/* Надійний uid */
+function uid() {
+  try {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  } catch (e) { /* ignore */ }
+  return `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/* Haptic */
+function vibrate(ms) {
+  if (navigator.vibrate) {
+    try { navigator.vibrate(ms); } catch (e) { /* ignore */ }
+  }
+}
+
+function showToast(msg, duration = 1600) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), duration);
+}
+
+/* Undo toast */
+let _undoTimer = null;
+let _undoAction = null;
+function showUndoToast(msg, onUndo, duration = 4000) {
+  const el = document.getElementById('undoToast');
+  const btn = document.getElementById('undoBtn');
+  document.getElementById('undoMsg').textContent = msg;
+  el.classList.add('show');
+  _undoAction = onUndo;
+  clearTimeout(_undoTimer);
+  _undoTimer = setTimeout(() => {
+    el.classList.remove('show');
+    _undoAction = null;
+  }, duration);
+}
+document.getElementById('undoBtn').addEventListener('click', () => {
+  if (_undoAction) {
+    const act = _undoAction;
+    _undoAction = null;
+    clearTimeout(_undoTimer);
+    document.getElementById('undoToast').classList.remove('show');
+    act();
+  }
+});
+
+function getTableData(tableId) {
+  if (!state.orders[tableId]) {
+    state.orders[tableId] = { items: [], note: '' };
+  }
+  return state.orders[tableId];
+}
+
+function getTableTotal(tableId) {
+  const td = state.orders[tableId];
+  if (!td || !td.items) return 0;
+  return td.items.reduce((acc, it) => acc + (it.price * it.qty), 0);
+}
+
+function getTableCount(tableId) {
+  const td = state.orders[tableId];
+  if (!td || !td.items) return 0;
+  return td.items.reduce((acc, it) => acc + it.qty, 0);
+}
+
+function formatTableTitle(t) {
+  return /^\d+$/.test(t) ? `Стіл ${t}` : t;
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function highlightMatch(text, query) {
+  const safe = escapeHtml(text);
+  if (!query) return safe;
+  // Коректне екранування спецсимволів regex (MDN)
+  const escapedQ = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  try {
+    const re = new RegExp(`(${escapedQ})`, 'ig');
+    return safe.replace(re, '<mark>$1</mark>');
+  } catch (e) {
+    return safe;
+  }
+}
+
+/* ============================================================
+   Передвичислений індекс пошуку
+   ============================================================ */
+let SEARCH_INDEX = [];
+function rebuildSearchIndex() {
+  SEARCH_INDEX = getAllDishes().map(d => ({
+    dish: d,
+    nameLower: (d.name || '').toLowerCase(),
+    compLower: (d.comp || '').toLowerCase(),
+    catLower:  (d.cat  || '').toLowerCase(),
+    sectionLower: (d.section || '').toLowerCase()
+  }));
+}
+
+/* ============================================================
+   Рендер: столи
+   ============================================================ */
+function renderTables() {
+  const bar = document.getElementById('tablesBar');
+  bar.innerHTML = '';
+  state.tables.forEach(t => {
+    const total = getTableTotal(t);
+    const isActive = t === state.activeTable;
+    const btn = document.createElement('button');
+    btn.className = 'table-pill' + (isActive ? ' active' : '') + (total > 0 ? ' has-items' : '');
+    btn.innerHTML = `<span>${escapeHtml(formatTableTitle(t))}</span>` +
+      (total > 0 ? `<span class="table-badge">${total}₴</span>` : '');
+    btn.onclick = () => {
+      state.activeTable = t;
+      state.expandedOrderComp = {};
+      saveState();
+      renderAll();
+      vibrate(10);
+    };
+    bar.appendChild(btn);
+  });
+
+  const addBtn = document.createElement('button');
+  addBtn.className = 'table-add-btn';
+  addBtn.textContent = '+ Стіл';
+  addBtn.onclick = () => openModal('modalAddTable');
+  bar.appendChild(addBtn);
+
+  // Підкрутити активний pill у видиму область
+  const activePill = bar.querySelector('.table-pill.active');
+  if (activePill) {
+    activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
+}
+
+/* ============================================================
+   Рендер: фільтри
+   ============================================================ */
+function renderFilters() {
+  const sections = ['Усі', 'Кухня', 'Бар', 'Кальянна карта'];
+  const secRow = document.getElementById('sectionChips');
+  secRow.innerHTML = '';
+  sections.forEach(sec => {
+    const c = document.createElement('button');
+    c.className = 'chip' + (state.activeSection === sec ? ' active' : '');
+    c.textContent = sec;
+    c.onclick = () => {
+      state.activeSection = sec;
+      state.activeCat = 'Усі';
+      state.visibleLimit = PAGE_SIZE;
+      renderFilters();
+      renderDishes();
+    };
+    secRow.appendChild(c);
+  });
+
+  const catRow = document.getElementById('catChips');
+  if (state.activeSection === 'Усі') {
+    catRow.style.display = 'none';
+    return;
+  }
+  const all = getAllDishes().filter(d => d.section === state.activeSection);
+  const cats = ['Усі', ...new Set(all.map(d => d.cat))];
+  catRow.style.display = 'flex';
+  catRow.innerHTML = '';
+  cats.forEach(cat => {
+    const c = document.createElement('button');
+    c.className = 'chip' + (state.activeCat === cat ? ' active' : '');
+    c.textContent = cat;
+    c.onclick = () => {
+      state.activeCat = cat;
+      state.visibleLimit = PAGE_SIZE;
+      renderFilters();
+      renderDishes();
+    };
+    catRow.appendChild(c);
+  });
+}
+
+/* ============================================================
+   Рендер: список страв
+   ============================================================ */
+function renderDishes() {
+  const q = state.search.trim().toLowerCase();
+  const listEl = document.getElementById('dishList');
+  const labelEl = document.getElementById('resultsLabel');
+  const countEl = document.getElementById('resultsCount');
+  const clearResBtn = document.getElementById('clearResultsBtn');
+
+  let matched = [];
+
+  if (q) {
+    // Пошук по передвичисленому індексу
+    const starts = [], inName = [], inComp = [];
+    SEARCH_INDEX.forEach(e => {
+      if (state.activeSection !== 'Усі' && e.dish.section !== state.activeSection) return;
+      if (state.activeCat !== 'Усі' && e.dish.cat !== state.activeCat) return;
+      if (e.nameLower.startsWith(q)) starts.push(e.dish);
+      else if (e.nameLower.includes(q)) inName.push(e.dish);
+      else if (e.compLower.includes(q) || e.catLower.includes(q)) inComp.push(e.dish);
+    });
+    matched = [...starts, ...inName, ...inComp];
+    labelEl.textContent = `Знайдено за запитом «${state.search.trim()}»`;
+    countEl.textContent = `${matched.length} шт.`;
+    clearResBtn.style.display = '';
+  } else {
+    clearResBtn.style.display = 'none';
+    let dishes = getAllDishes();
+    if (state.activeSection !== 'Усі') {
+      dishes = dishes.filter(d => d.section === state.activeSection);
+      if (state.activeCat !== 'Усі') {
+        dishes = dishes.filter(d => d.cat === state.activeCat);
+      }
+      matched = dishes;
+      labelEl.textContent = state.activeCat === 'Усі' ? state.activeSection : state.activeCat;
+      countEl.textContent = `${matched.length} шт.`;
+    } else {
+      // Idle — показуємо популярне (новинки + трохи інших)
+      const newItems = dishes.filter(d => d.tags && d.tags.includes('Новинка')).slice(0, 6);
+      const newIds = new Set(newItems.map(d => d.id));
+      const rest = dishes.filter(d => !newIds.has(d.id)).slice(0, 8);
+      matched = [...newItems, ...rest];
+      labelEl.textContent = 'Популярне · почни вводити назву зверху';
+      countEl.textContent = `${matched.length} з ${dishes.length}`;
+    }
+  }
+
+  listEl.innerHTML = '';
+
+  if (!matched.length) {
+    listEl.innerHTML = `<div class="order-empty" style="background:var(--surface); border-radius:var(--radius); border:1px solid var(--border);">
+      <div class="order-empty-icon">🔍</div>
+      <div>Нічого не знайдено. Можеш додати страву кнопкою <b>+ Страва</b> зверху.</div>
+    </div>`;
+    return;
+  }
+
+  const slice = matched.slice(0, state.visibleLimit);
+
+  slice.forEach(d => {
+    const card = document.createElement('div');
+    card.className = 'dish-card';
+
+    const tagsHtml = (d.tags && d.tags.length)
+      ? `<div class="dish-tags">${d.tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}</div>`
+      : '';
+
+    const compHtml = d.comp
+      ? `<div class="dish-comp">${highlightMatch(d.comp, q)}</div>`
+      : '';
+
+    const variantsHtml = (d.variants || []).map((v, idx) => `
+      <button class="var-btn" data-dish-id="${d.id}" data-var-idx="${idx}">
+        <span class="var-weight">${escapeHtml(v.label)}</span>
+        <span class="var-price">${v.price} ₴</span>
+        <span class="var-plus">+</span>
+      </button>
+    `).join('');
+
+    card.innerHTML = `
+      <div class="dish-top">
+        <div>
+          <div class="dish-name">${highlightMatch(d.name, q)}</div>
+          <div class="dish-cat">${escapeHtml(d.section)} · ${escapeHtml(d.cat)}</div>
+          ${tagsHtml}
+        </div>
+      </div>
+      ${compHtml}
+      <div class="variants-row">${variantsHtml}</div>
+    `;
+
+    card.querySelectorAll('.var-btn').forEach(btn => {
+      bindVarButton(btn, d);
+    });
+
+    listEl.appendChild(card);
+  });
+
+  // Кнопка "Показати ще"
+  if (matched.length > state.visibleLimit) {
+    const moreBtn = document.createElement('button');
+    moreBtn.className = 'chip';
+    moreBtn.style.cssText = 'width:100%; padding:14px; margin-top:10px; font-size:13px;';
+    moreBtn.textContent = `Показати ще ${Math.min(PAGE_SIZE, matched.length - state.visibleLimit)}`;
+    moreBtn.onclick = () => {
+      state.visibleLimit += PAGE_SIZE;
+      renderDishes();
+    };
+    listEl.appendChild(moreBtn);
+  }
+}
+
+/* Довге натискання = завжди нова строка */
+function bindVarButton(btn, dish) {
+  let pressTimer = null;
+  let longPress = false;
+
+  const clearTimer = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+
+  btn.addEventListener('pointerdown', () => {
+    longPress = false;
+    clearTimer();
+    pressTimer = setTimeout(() => {
+      longPress = true;
+      vibrate(20);
+      showToast('Нова позиція (без об\'єднання)');
+    }, 300);
+  });
+  btn.addEventListener('pointerup', clearTimer);
+  btn.addEventListener('pointercancel', clearTimer);
+  btn.addEventListener('pointerleave', clearTimer);
+
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    clearTimer();
+    const vIdx = Number(btn.getAttribute('data-var-idx'));
+    const variant = dish.variants[vIdx];
+    addToOrder(dish, variant, longPress);
+    longPress = false;
+  });
+}
+
+/* ============================================================
+   Додавання в чек
+   ============================================================ */
+function addToOrder(dish, variant, forceNew = false) {
+  const td = getTableData(state.activeTable);
+  const key = `${dish.id}_${variant.id}`;
+  let merged = false;
+
+  if (!forceNew) {
+    const existing = td.items.find(it => it.key === key && !it.note);
+    if (existing) {
+      existing.qty += 1;
+      merged = true;
+    }
+  }
+
+  if (!merged) {
+    td.items.push({
+      key,
+      dishId: dish.id,
+      name: dish.name,
+      weight: variant.label,
+      price: variant.price,
+      comp: dish.comp || '',
+      qty: 1,
+      note: ''
+    });
+  }
+
+  saveState();
+  renderTables();
+  renderOrder();
+  vibrate(15);
+  showToast(`+ ${dish.name} (${variant.label})`);
+  flashTotal();
+}
+
+function flashTotal() {
+  const el = document.getElementById('bottomTotal');
+  if (!el) return;
+  el.classList.remove('flash');
+  // reflow to restart animation
+  void el.offsetWidth;
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 400);
+}
+
+/* ============================================================
+   Рендер чека
+   ============================================================ */
+function renderOrder() {
+  const t = state.activeTable;
+  const title = formatTableTitle(t);
+  document.getElementById('activeTableTitle').textContent = title;
+
+  const td = getTableData(t);
+  const itemsWrap = document.getElementById('orderItems');
+  const noteInput = document.getElementById('tableNoteInput');
+  noteInput.value = td.note || '';
+
+  const total = getTableTotal(t);
+  const count = getTableCount(t);
+  document.getElementById('bottomTableLabel').textContent = `${title} · ${count} поз.`;
+  document.getElementById('bottomTotal').textContent = `${total} ₴`;
+
+  if (!td.items.length) {
+    itemsWrap.innerHTML = `<div class="order-empty">
+      <div class="order-empty-icon">🍽️</div>
+      <div>Торкнись страви вище, щоб додати її в чек столу.</div>
+    </div>`;
+    return;
+  }
+
+  itemsWrap.innerHTML = '';
+  td.items.forEach((it, idx) => {
+    const row = document.createElement('div');
+    row.className = 'order-item';
+    const stableKey = `${t}_${it.key}`;
+    const isCompOpen = !!state.expandedOrderComp[stableKey];
+
+    row.innerHTML = `
+      <div class="oi-row">
+        <div class="oi-info">
+          <div class="oi-name">${escapeHtml(it.name)}</div>
+          <div class="oi-meta">${escapeHtml(it.weight)} × ${it.price} ₴</div>
+        </div>
+        <div class="qty-ctrl">
+          <button class="qty-btn" data-act="dec" aria-label="Менше">−</button>
+          <span class="qty-val">${it.qty}</span>
+          <button class="qty-btn" data-act="inc" aria-label="Більше">+</button>
+        </div>
+        <div class="oi-sum">${it.price * it.qty} ₴</div>
+      </div>
+      <div class="oi-note-row">
+        <input type="text" class="oi-note-input" placeholder="Коментар (без цибулі, з собою...)" value="${escapeHtml(it.note || '')}">
+        ${it.comp ? `<button class="info-toggle">${isCompOpen ? 'Сховати склад' : 'Склад'}</button>` : ''}
+      </div>
+      ${it.comp ? `<div class="oi-comp-preview ${isCompOpen ? 'open' : ''}">${escapeHtml(it.comp)}</div>` : ''}
+    `;
+
+    row.querySelector('[data-act="dec"]').onclick = () => {
+      if (it.qty > 1) {
+        it.qty -= 1;
+      } else {
+        td.items.splice(idx, 1);
+        // Чистимо можливі розгорнуті застарілі ключі
+        Object.keys(state.expandedOrderComp).forEach(k => {
+          if (k.startsWith(`${t}_`)) {
+            const remaining = td.items.some(x => `${t}_${x.key}` === k);
+            if (!remaining) delete state.expandedOrderComp[k];
+          }
+        });
+      }
+      saveState();
+      renderTables();
+      renderOrder();
+      vibrate(10);
+      flashTotal();
+    };
+
+    row.querySelector('[data-act="inc"]').onclick = () => {
+      it.qty += 1;
+      saveState();
+      renderTables();
+      renderOrder();
+      vibrate(10);
+      flashTotal();
+    };
+
+    const noteEl = row.querySelector('.oi-note-input');
+    noteEl.oninput = (e) => {
+      it.note = e.target.value;
+      saveStateDebounced();
+    };
+    noteEl.onblur = () => {
+      clearTimeout(_saveDebounceTimer);
+      saveState();
+    };
+    noteEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        noteEl.blur();
+      }
+    });
+
+    const toggleBtn = row.querySelector('.info-toggle');
+    if (toggleBtn) {
+      toggleBtn.onclick = () => {
+        state.expandedOrderComp[stableKey] = !isCompOpen;
+        renderOrder();
+      };
+    }
+
+    itemsWrap.appendChild(row);
+  });
+}
+
+function renderAll() {
+  document.getElementById('dishCountBadge').textContent = `${getAllDishes().length} позицій`;
+  renderTables();
+  renderFilters();
+  renderDishes();
+  renderOrder();
+  syncTopbarHeight();
+}
+
+/* ============================================================
+   Topbar height → CSS var
+   ============================================================ */
+function syncTopbarHeight() {
+  const topbar = document.getElementById('topbar');
+  if (!topbar) return;
+  const h = Math.ceil(topbar.getBoundingClientRect().height);
+  document.documentElement.style.setProperty('--topbar-h', h + 'px');
+}
+if (typeof ResizeObserver !== 'undefined') {
+  const ro = new ResizeObserver(syncTopbarHeight);
+  ro.observe(document.getElementById('topbar'));
+}
+window.addEventListener('resize', syncTopbarHeight);
+window.addEventListener('orientationchange', () => setTimeout(syncTopbarHeight, 150));
+
+/* ============================================================
+   Пошук — debounce 100мс
+   ============================================================ */
+const searchInput = document.getElementById('searchInput');
+const clearSearchBtn = document.getElementById('clearSearchBtn');
+let _searchDebounceTimer = null;
+
+searchInput.addEventListener('input', (e) => {
+  state.search = e.target.value;
+  state.visibleLimit = PAGE_SIZE;
+  clearSearchBtn.classList.toggle('visible', state.search.length > 0);
+  clearTimeout(_searchDebounceTimer);
+  _searchDebounceTimer = setTimeout(renderDishes, 100);
+});
+
+searchInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    // Flush debounce, додаємо перший результат
+    clearTimeout(_searchDebounceTimer);
+    renderDishes();
+    const firstBtn = document.querySelector('.var-btn');
+    if (firstBtn) firstBtn.click();
+  }
+});
+
+function clearSearch() {
+  state.search = '';
+  state.visibleLimit = PAGE_SIZE;
+  searchInput.value = '';
+  clearSearchBtn.classList.remove('visible');
+  renderDishes();
+}
+
+clearSearchBtn.addEventListener('click', () => {
+  clearSearch();
+  searchInput.focus();
+});
+
+document.getElementById('clearResultsBtn').addEventListener('click', () => {
+  clearSearch();
+  searchInput.focus();
+});
+
+/* ============================================================
+   Нотатка до столу — debounce save
+   ============================================================ */
+document.getElementById('tableNoteInput').addEventListener('input', (e) => {
+  const td = getTableData(state.activeTable);
+  td.note = e.target.value;
+  saveStateDebounced();
+});
+document.getElementById('tableNoteInput').addEventListener('blur', () => {
+  clearTimeout(_saveDebounceTimer);
+  saveState();
+});
+document.getElementById('tableNoteInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    e.target.blur();
+  }
+});
+
+/* ============================================================
+   Закрити стіл — з undo
+   ============================================================ */
+document.getElementById('btnClearOrder').addEventListener('click', () => {
+  const td = getTableData(state.activeTable);
+  if (!td.items.length && !td.note) return;
+  if (!confirm(`Закрити та очистити ${formatTableTitle(state.activeTable)}?`)) return;
+
+  const snapshot = {
+    items: td.items.map(it => ({...it})),
+    note: td.note || ''
+  };
+  const _hid = archiveTable(state.activeTable, snapshot);
+  state.orders[state.activeTable] = { items: [], note: '' };
+  state.expandedOrderComp = {};
+  saveState();
+  renderTables();
+  renderOrder();
+  vibrate(20);
+
+  showUndoToast('Стіл закрито', () => {
+    state.orders[state.activeTable] = snapshot;
+    unarchive(_hid);
+    saveState();
+    renderTables();
+    renderOrder();
+    showToast('Відновлено');
+  }, 4000);
+});
+
+/* ============================================================
+   Копіювання замовлення — з fallback
+   ============================================================ */
+function copyToClipboard(text) {
+  return new Promise((resolve, reject) => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(resolve)
+        .catch(() => fallbackCopy(text).then(resolve).catch(reject));
+    } else {
+      fallbackCopy(text).then(resolve).catch(reject);
+    }
+  });
+}
+function fallbackCopy(text) {
+  return new Promise((resolve, reject) => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) resolve();
+      else reject(new Error('execCommand failed'));
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+document.getElementById('btnCopyOrder').addEventListener('click', () => {
+  const t = state.activeTable;
+  const td = getTableData(t);
+  const copyBtn = document.getElementById('btnCopyOrder');
+
+  if (!td.items.length) {
+    showToast('Немає страв для копіювання');
+    return;
+  }
+  const lines = [`📌 ${formatTableTitle(t)}:`];
+  td.items.forEach((it, i) => {
+    let line = `${i + 1}. ${it.name} (${it.weight}) × ${it.qty} = ${it.price * it.qty} ₴`;
+    if (it.note) line += ` [${it.note}]`;
+    lines.push(line);
+  });
+  if (td.note) lines.push(`💬 Нотатка: ${td.note}`);
+  lines.push(`💰 Разом: ${getTableTotal(t)} ₴`);
+  const text = lines.join('\n');
+
+  const originalText = copyBtn.textContent;
+  copyToClipboard(text)
+    .then(() => {
+      vibrate(15);
+      copyBtn.textContent = '✓ Скопійовано';
+      showToast('Замовлення скопійовано');
+      setTimeout(() => { copyBtn.textContent = originalText; }, 1500);
+    })
+    .catch(() => {
+      // останній фолбек — показати prompt
+      try { window.prompt('Скопіюй текст замовлення:', text); } catch (e) { /* ignore */ }
+    });
+});
+
+/* ============================================================
+   Кнопки нижньої панелі
+   ============================================================ */
+document.getElementById('btnQuickFocus').addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => searchInput.focus(), 180);
+});
+
+document.getElementById('btnScrollOrder').addEventListener('click', () => {
+  document.getElementById('orderCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+/* ============================================================
+   Тема
+   ============================================================ */
+if (localStorage.getItem(STORAGE_KEYS.THEME) === 'light') {
+  document.body.classList.add('light');
+}
+document.getElementById('btnTheme').addEventListener('click', () => {
+  document.body.classList.toggle('light');
+  const isLight = document.body.classList.contains('light');
+  localStorage.setItem(STORAGE_KEYS.THEME, isLight ? 'light' : 'dark');
+});
+
+/* ============================================================
+   Модалки
+   ============================================================ */
+function openModal(id) {
+  const m = document.getElementById(id);
+  if (!m) return;
+  m.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  const firstInput = m.querySelector('input, textarea, select');
+  if (firstInput) setTimeout(() => { try { firstInput.focus(); } catch (e) {} }, 80);
+}
+
+function closeModals() {
+  document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+  document.body.style.overflow = '';
+}
+
+// клік по backdrop + кнопки закриття
+document.querySelectorAll('.modal-backdrop').forEach(m => {
+  m.addEventListener('click', (e) => {
+    if (e.target === m) closeModals();
+  });
+  m.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', closeModals);
+  });
+});
+
+document.getElementById('btnAddDish').addEventListener('click', () => openModal('modalDish'));
+
+document.getElementById('saveNewDishBtn').addEventListener('click', () => {
+  const name = document.getElementById('newDishName').value.trim();
+  const price = Number(document.getElementById('newDishPrice').value);
+  const weight = document.getElementById('newDishWeight').value.trim() || 'Порція';
+  const section = document.getElementById('newDishSection').value;
+  const comp = document.getElementById('newDishComp').value.trim();
+
+  if (!name || !price || price <= 0) {
+    alert('Вкажи назву та коректну ціну страви');
+    return;
+  }
+
+  state.customDishes.unshift({
+    id: uid(),
+    name,
+    section,
+    cat: 'Додано вручну',
+    comp,
+    tags: ['Власне'],
+    variants: [{ id: 0, label: weight, price, stop: false }]
+  });
+
+  saveState();
+  document.getElementById('newDishName').value = '';
+  document.getElementById('newDishPrice').value = '';
+  document.getElementById('newDishWeight').value = '';
+  document.getElementById('newDishComp').value = '';
+  closeModals();
+  rebuildSearchIndex();
+  renderAll();
+  showToast('Страву додано в меню');
+});
+
+document.getElementById('btnManageTables').addEventListener('click', () => {
+  document.getElementById('tablesEditInput').value = state.tables.join(', ');
+  openModal('modalTables');
+});
+
+document.getElementById('saveTablesBtn').addEventListener('click', () => {
+  const raw = document.getElementById('tablesEditInput').value;
+  const parsed = raw.split(',').map(s => s.trim()).filter(Boolean);
+  if (!parsed.length) {
+    alert('Додай хоча б один стіл');
+    return;
+  }
+  state.tables = [...new Set(parsed)];
+  if (!state.tables.length) state.tables = ['1'];
+  if (!state.tables.includes(state.activeTable)) {
+    state.activeTable = state.tables[0];
+  }
+  saveState();
+  closeModals();
+  renderAll();
+  showToast('Список столів оновлено');
+});
+
+document.getElementById('saveNewTableBtn').addEventListener('click', () => {
+  const input = document.getElementById('newTableName');
+  const name = input.value.trim();
+  if (!name) {
+    alert('Введи назву столу');
+    return;
+  }
+  if (!state.tables.includes(name)) {
+    state.tables.push(name);
+  }
+  state.activeTable = name;
+  state.expandedOrderComp = {};
+  input.value = '';
+  saveState();
+  closeModals();
+  renderAll();
+  showToast(`Стіл «${name}» додано`);
+});
+
+/* ============================================================
+   Keyboard shortcuts
+   ============================================================ */
+document.addEventListener('keydown', (e) => {
+  const tag = document.activeElement && document.activeElement.tagName;
+  const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+  // "/" — фокус у пошук
+  if (e.key === '/' && !inField) {
+    e.preventDefault();
+    searchInput.focus();
+    return;
+  }
+
+  // Esc — закрити модалку або очистити пошук
+  if (e.key === 'Escape') {
+    if (document.querySelector('.modal-backdrop.open')) {
+      closeModals();
+      return;
+    }
+    if (state.search) {
+      clearSearch();
+      return;
+    }
+  }
+
+  // Ctrl/Cmd+Enter — копіювати чек
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    document.getElementById('btnCopyOrder').click();
+  }
+});
+
+/* ============================================================
+   Save on visibility change (mobile)
+   ============================================================ */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    clearTimeout(_saveDebounceTimer);
+    saveState();
+    takeSnapshot(false);
+  }
+});
+window.addEventListener('pagehide', () => { clearTimeout(_saveDebounceTimer); saveState(); });
+window.addEventListener('beforeunload', () => {
+  clearTimeout(_saveDebounceTimer);
+  saveState();
+});
+
+/* ============================================================
+   Init
+   ============================================================ */
+rebuildSearchIndex();
+renderAll();
+</script>
+</body>
+</html>
