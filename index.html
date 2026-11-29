@@ -866,6 +866,28 @@
     }
   }
 
+
+  /* Зміна / виторг */
+  .shift-chip{display:flex;align-items:center;gap:6px;background:var(--accent-dim);color:var(--accent);border:1px solid transparent;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}
+  .shift-chip b{font-weight:800;color:var(--text)}
+  .shift-chip span{color:var(--text-dim);font-weight:600}
+  @media (max-width:430px){.shift-chip span{display:none}.shift-chip{padding:6px 10px}.topbar-row{gap:6px}.top-actions{gap:4px!important}}
+  .shift-chip.bump{animation:bump .5s ease}
+  @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+  .table-time{font-size:10px;opacity:.75;margin-left:4px;font-weight:600}
+  .sh-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+  .sh-card{background:var(--surface-2);border-radius:var(--radius-sm);padding:10px 12px}
+  .sh-card small{display:block;color:var(--text-dim);font-size:11px;text-transform:uppercase;letter-spacing:.3px}
+  .sh-card b{font-size:19px;font-weight:800}
+  .sh-card.big{grid-column:1/-1;background:var(--accent-dim)}
+  .sh-card.big b{font-size:30px;color:var(--accent)}
+  .sh-bar{height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden;margin-top:3px}
+  .sh-bar i{display:block;height:100%;background:var(--accent)}
+  .cl-sum{font-size:34px;font-weight:800;text-align:center;margin:4px 0 2px}
+  .cl-sub{text-align:center;color:var(--text-dim);font-size:13px;margin-bottom:12px}
+  .cl-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .cl-row .chip{flex:1;text-align:center;justify-content:center}
+  .cl-lbl{font-size:12px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.4px;margin:10px 0 6px}
   .bk-h{font-size:12px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.4px;margin:16px 0 4px}
   .bk-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
   .bk-row b{font-weight:700}
@@ -881,7 +903,7 @@
       <div class="brand">
         <span class="brand-dot"></span>
         <span>Loft</span>
-        <small id="dishCountBadge">224 страви</small>
+        <button class="shift-chip" id="btnShift" title="Виторг за зміну">💰 <b id="shiftSum">0 ₴</b><span id="shiftCnt">· 0 ст.</span></button>
       </div>
       <div class="top-actions">
         <button class="icon-btn" id="btnAddDish" title="Додати нову страву">+ Страва</button>
@@ -1022,6 +1044,42 @@
   </div>
 </div>
 
+<!-- Modal: Close table -->
+<div class="modal-backdrop" id="modalClose" data-modal data-nofocus>
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="closeTitle">Закрити стіл</div>
+      <button class="icon-btn" data-close>✕</button>
+    </div>
+    <div class="cl-sum" id="closeSum">0 ₴</div>
+    <div class="cl-sub" id="closeSub"></div>
+    <div class="cl-lbl">Чайові</div>
+    <div class="cl-row" id="closeTipRow">
+      <button class="chip" data-tip="0">Без</button>
+      <button class="chip" data-tip="5">5%</button>
+      <button class="chip" data-tip="10">10%</button>
+      <input type="number" id="closeTip" inputmode="numeric" placeholder="₴" style="flex:1;min-width:70px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:999px;padding:8px 12px;font-size:14px;font-family:inherit;text-align:center">
+    </div>
+    <div class="cl-lbl">Оплата</div>
+    <div class="cl-row" id="closePayRow">
+      <button class="chip active" data-pay="cash">💵 Готівка</button>
+      <button class="chip" data-pay="card">💳 Картка</button>
+    </div>
+    <button class="btn-primary" style="width:100%;padding:13px;margin-top:6px" id="confirmCloseBtn">Закрити стіл</button>
+  </div>
+</div>
+
+<!-- Modal: Shift -->
+<div class="modal-backdrop" id="modalShift" data-modal>
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Моя зміна</div>
+      <button class="icon-btn" data-close>✕</button>
+    </div>
+    <div id="shiftBody"></div>
+  </div>
+</div>
+
 <!-- Modal: Backup -->
 <div class="modal-backdrop" id="modalBackup" data-modal>
   <div class="modal">
@@ -1055,7 +1113,8 @@ const STORAGE_KEYS = {
   ACTIVE_TABLE: 'loft_waiter_active_table_v1',
   CUSTOM_DISHES: 'loft_waiter_custom_dishes_v1',
   THEME: 'loft_waiter_theme_v1',
-  HISTORY: 'loft_waiter_history_v1'
+  HISTORY: 'loft_waiter_history_v1',
+  SHIFT: 'loft_waiter_shift_v1'
 };
 
 let _lsCorrupt = false;
@@ -1082,6 +1141,7 @@ let state = {
   orders: lsGet(STORAGE_KEYS.ORDERS, {}),
   customDishes: lsGet(STORAGE_KEYS.CUSTOM_DISHES, []),
   history: lsGet(STORAGE_KEYS.HISTORY, []),
+  shiftStart: Number(lsRaw(STORAGE_KEYS.SHIFT, 0)) || (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); })(),
   search: '',
   activeSection: 'Усі',
   activeCat: 'Усі',
@@ -1140,7 +1200,7 @@ const IDB = {
 };
 
 function collectData() {
-  return { v: 1, orders: state.orders, tables: state.tables, activeTable: state.activeTable, customDishes: state.customDishes, history: state.history };
+  return { v: 1, orders: state.orders, tables: state.tables, activeTable: state.activeTable, customDishes: state.customDishes, history: state.history, shiftStart: state.shiftStart };
 }
 function dataHasContent(d) {
   return !!d && ((d.orders && Object.values(d.orders).some(o => o && o.items && o.items.length)) || (d.customDishes && d.customDishes.length) || (d.history && d.history.length));
@@ -1156,6 +1216,7 @@ function saveState() {
     localStorage.setItem(k.ACTIVE_TABLE, state.activeTable);
     localStorage.setItem(k.CUSTOM_DISHES, JSON.stringify(state.customDishes));
     localStorage.setItem(k.HISTORY, JSON.stringify(state.history));
+    localStorage.setItem(k.SHIFT, String(state.shiftStart));
     _storageOk = true;
   } catch (e) { _storageOk = false; }
   _lastSaved = new Date();
@@ -1189,6 +1250,7 @@ function applyData(d) {
   state.tables = Array.isArray(d.tables) && d.tables.length ? d.tables : DEFAULT_TABLES;
   state.customDishes = Array.isArray(d.customDishes) ? d.customDishes : [];
   state.history = Array.isArray(d.history) ? d.history : [];
+  if (d.shiftStart) state.shiftStart = Number(d.shiftStart) || state.shiftStart;
   state.activeTable = state.tables.includes(d.activeTable) ? d.activeTable : state.tables[0];
   saveState();
   rebuildSearchIndex();
@@ -1196,14 +1258,106 @@ function applyData(d) {
 }
 
 /* Архів закритих столів */
-function archiveTable(table, snap) {
+function archiveTable(table, snap, extra) {
   const total = snap.items.reduce((a, it) => a + it.price * it.qty, 0);
-  const entry = { id: uid(), table, ts: Date.now(), items: snap.items, note: snap.note || '', total };
+  const entry = { id: uid(), table, ts: Date.now(), items: snap.items, note: snap.note || '', total,
+    tip: (extra && extra.tip) || 0, pay: (extra && extra.pay) || '', openedAt: snap.openedAt || null };
   state.history.unshift(entry);
-  if (state.history.length > 300) state.history.length = 300;
+  if (state.history.length > 2000) state.history.length = 2000;
   return entry.id;
 }
 function unarchive(id) { state.history = state.history.filter(h => h.id !== id); }
+
+
+/* Відновити закритий стіл з архіву */
+function restoreHistory(id) {
+  const x = state.history.find(h => h.id === id);
+  if (!x) return false;
+  const cur = state.orders[x.table];
+  if (cur && cur.items && cur.items.length && !confirm(`${formatTableTitle(x.table)} зараз не порожній. Замінити?`)) return false;
+  state.orders[x.table] = { items: x.items.map(i => ({ ...i })), note: x.note || '', openedAt: x.openedAt || Date.now() };
+  if (!state.tables.includes(x.table)) state.tables.push(x.table);
+  state.activeTable = x.table;
+  unarchive(x.id); saveState(); renderAll(); showToast('Стіл відновлено');
+  return true;
+}
+
+/* ============================================================
+   Зміна: виторг, чайові, статистика
+   ============================================================ */
+const fmt = n => Math.round(n).toLocaleString('uk-UA') + ' ₴';
+function shiftEntries() { return state.history.filter(h => h.ts >= state.shiftStart); }
+function shiftStats() {
+  const e = shiftEntries();
+  const revenue = e.reduce((a, h) => a + h.total, 0);
+  const tips = e.reduce((a, h) => a + (h.tip || 0), 0);
+  const cash = e.filter(h => h.pay === 'cash').reduce((a, h) => a + h.total + (h.tip || 0), 0);
+  const card = e.filter(h => h.pay === 'card').reduce((a, h) => a + h.total + (h.tip || 0), 0);
+  const dishes = {};
+  e.forEach(h => h.items.forEach(i => { dishes[i.name] = (dishes[i.name] || 0) + i.qty; }));
+  const top = Object.entries(dishes).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const durs = e.filter(h => h.openedAt).map(h => h.ts - h.openedAt);
+  const avgMin = durs.length ? Math.round(durs.reduce((a, b) => a + b, 0) / durs.length / 60000) : 0;
+  const open = state.tables.filter(t => getTableTotal(t) > 0);
+  const openSum = open.reduce((a, t) => a + getTableTotal(t), 0);
+  return { e, count: e.length, revenue, tips, cash, card, avg: e.length ? revenue / e.length : 0, top, avgMin, openCount: open.length, openSum };
+}
+function updateShiftChip(bump) {
+  const st = shiftStats();
+  const sum = document.getElementById('shiftSum'), cnt = document.getElementById('shiftCnt');
+  if (!sum) return;
+  sum.textContent = fmt(st.revenue);
+  cnt.textContent = `· ${st.count} ст.`;
+  if (bump) { const c = document.getElementById('btnShift'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
+}
+function shiftSummaryText() {
+  const st = shiftStats();
+  const from = new Date(state.shiftStart).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const L = [`📊 Зміна з ${from}`, `Закрито столів: ${st.count}`, `Виторг: ${fmt(st.revenue)}`, `Чайові: ${fmt(st.tips)}`, `Середній чек: ${fmt(st.avg)}`];
+  if (st.cash || st.card) L.push(`Готівка: ${fmt(st.cash)} · Картка: ${fmt(st.card)}`);
+  if (st.top.length) L.push('Топ: ' + st.top.map(([n, q]) => `${n} ×${q}`).join(', '));
+  return L.join('\n');
+}
+function renderShift() {
+  const st = shiftStats();
+  const from = new Date(state.shiftStart).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const maxQ = st.top.length ? st.top[0][1] : 1;
+  let h = `<div style="font-size:12px;color:var(--text-dim);margin-bottom:8px">Зміна триває з ${from}</div>
+  <div class="sh-grid">
+    <div class="sh-card big"><small>Виторг за зміну</small><b>${fmt(st.revenue)}</b></div>
+    <div class="sh-card"><small>Закрито столів</small><b>${st.count}</b></div>
+    <div class="sh-card"><small>Середній чек</small><b>${fmt(st.avg)}</b></div>
+    <div class="sh-card"><small>Чайові</small><b>${fmt(st.tips)}</b></div>
+    <div class="sh-card"><small>Сер. час столу</small><b>${st.avgMin ? st.avgMin + ' хв' : '—'}</b></div>
+    <div class="sh-card"><small>💵 Готівка</small><b>${fmt(st.cash)}</b></div>
+    <div class="sh-card"><small>💳 Картка</small><b>${fmt(st.card)}</b></div>
+  </div>`;
+  if (st.openCount) h += `<div style="font-size:13px;color:var(--text-dim);margin:6px 0">Ще відкрито: <b style="color:var(--text)">${st.openCount}</b> ст. на ${fmt(st.openSum)}</div>`;
+  if (st.top.length) {
+    h += `<div class="bk-h">Топ позицій</div>` + st.top.map(([n, q]) =>
+      `<div style="padding:5px 0;font-size:13px"><div style="display:flex;justify-content:space-between"><span>${escapeHtml(n)}</span><b>×${q}</b></div><div class="sh-bar"><i style="width:${Math.round(q / maxQ * 100)}%"></i></div></div>`).join('');
+  }
+  h += `<div class="bk-h">Закриті столи</div>`;
+  h += st.e.slice(0, 30).map(x => `<div class="bk-row"><span><b>${escapeHtml(formatTableTitle(x.table))}</b> · ${_tm(x.ts)} · ${x.total} ₴${x.tip ? ` <span style="color:var(--green)">+${x.tip}</span>` : ''}${x.pay === 'card' ? ' 💳' : x.pay === 'cash' ? ' 💵' : ''}</span><button class="small-btn" data-act="hist" data-id="${escapeHtml(x.id)}">Відновити</button></div>`).join('') || '<div class="bk-row" style="color:var(--text-muted)">Ще жодного закритого столу</div>';
+  h += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
+    <button class="btn-secondary" data-act="copy" style="padding:12px">Скопіювати підсумок</button>
+    <button class="small-btn danger" data-act="newshift" style="padding:12px">Нова зміна</button></div>`;
+  document.getElementById('shiftBody').innerHTML = h;
+}
+document.getElementById('btnShift').addEventListener('click', () => { openModal('modalShift'); renderShift(); });
+document.getElementById('shiftBody').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  if (b.dataset.act === 'hist') { if (restoreHistory(b.dataset.id)) closeModals(); }
+  else if (b.dataset.act === 'copy') { copyToClipboard(shiftSummaryText()).then(() => showToast('Підсумок скопійовано')).catch(() => { try { window.prompt('Скопіюй підсумок:', shiftSummaryText()); } catch (x) {} }); }
+  else if (b.dataset.act === 'newshift') {
+    const st = shiftStats();
+    if (confirm(`Почати нову зміну? Лічильник обнулиться.\nПоточний підсумок: ${fmt(st.revenue)} за ${st.count} ст. (залишиться в архіві).`)) {
+      takeSnapshot(true);
+      state.shiftStart = Date.now(); saveState(); updateShiftChip(); renderShift(); showToast('Нова зміна розпочата');
+    }
+  }
+});
 
 /* Вікно «Збереження та копії» */
 const _tm = t => new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
@@ -1259,14 +1413,7 @@ document.getElementById('backupBody').addEventListener('click', async (e) => {
       applyData(s.data); renderBackup(); showToast('Відновлено з копії');
     }
   } else if (act === 'hist') {
-    const x = state.history.find(h => h.id === b.dataset.id);
-    if (!x) return;
-    const cur = state.orders[x.table];
-    if (cur && cur.items && cur.items.length && !confirm(`${formatTableTitle(x.table)} зараз не порожній. Замінити?`)) return;
-    state.orders[x.table] = { items: x.items.map(i => ({ ...i })), note: x.note || '' };
-    if (!state.tables.includes(x.table)) state.tables.push(x.table);
-    state.activeTable = x.table;
-    unarchive(x.id); saveState(); renderAll(); closeModals(); showToast('Стіл відновлено');
+    if (restoreHistory(b.dataset.id)) { closeModals(); }
   } else if (act === 'clearhist') {
     if (confirm('Очистити архів закритих столів?')) { state.history = []; saveState(); renderBackup(); }
   }
@@ -1414,7 +1561,7 @@ function rebuildSearchIndex() {
 /* ============================================================
    Рендер: столи
    ============================================================ */
-function renderTables() {
+function renderTables(noScroll) {
   const bar = document.getElementById('tablesBar');
   bar.innerHTML = '';
   state.tables.forEach(t => {
@@ -1422,7 +1569,9 @@ function renderTables() {
     const isActive = t === state.activeTable;
     const btn = document.createElement('button');
     btn.className = 'table-pill' + (isActive ? ' active' : '') + (total > 0 ? ' has-items' : '');
-    btn.innerHTML = `<span>${escapeHtml(formatTableTitle(t))}</span>` +
+    const od = state.orders[t] && state.orders[t].openedAt;
+    const mins = (total > 0 && od) ? Math.floor((Date.now() - od) / 60000) : null;
+    btn.innerHTML = `<span>${escapeHtml(formatTableTitle(t))}${mins !== null ? `<span class="table-time">${mins >= 60 ? Math.floor(mins / 60) + 'г' + String(mins % 60).padStart(2, '0') : mins + 'хв'}</span>` : ''}</span>` +
       (total > 0 ? `<span class="table-badge">${total}₴</span>` : '');
     btn.onclick = () => {
       state.activeTable = t;
@@ -1433,6 +1582,7 @@ function renderTables() {
     };
     bar.appendChild(btn);
   });
+  updateShiftChip();
 
   const addBtn = document.createElement('button');
   addBtn.className = 'table-add-btn';
@@ -1442,7 +1592,7 @@ function renderTables() {
 
   // Підкрутити активний pill у видиму область
   const activePill = bar.querySelector('.table-pill.active');
-  if (activePill) {
+  if (activePill && !noScroll) {
     activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   }
 }
@@ -1651,6 +1801,7 @@ function addToOrder(dish, variant, forceNew = false) {
   }
 
   if (!merged) {
+    if (!td.items.length || !td.openedAt) td.openedAt = Date.now();
     td.items.push({
       key,
       dishId: dish.id,
@@ -1792,7 +1943,6 @@ function renderOrder() {
 }
 
 function renderAll() {
-  document.getElementById('dishCountBadge').textContent = `${getAllDishes().length} позицій`;
   renderTables();
   renderFilters();
   renderDishes();
@@ -1882,31 +2032,72 @@ document.getElementById('tableNoteInput').addEventListener('keydown', (e) => {
 /* ============================================================
    Закрити стіл — з undo
    ============================================================ */
+let _closeCtx = { table: null, tip: 0, pay: 'cash' };
+function updateCloseModal() {
+  const total = getTableTotal(_closeCtx.table);
+  const tip = Math.max(0, Number(document.getElementById('closeTip').value) || 0);
+  _closeCtx.tip = tip;
+  document.getElementById('closeSum').textContent = fmt(total + tip);
+  document.getElementById('closeSub').textContent = tip ? `Рахунок ${fmt(total)} + чайові ${fmt(tip)}` : 'Рахунок без чайових';
+  document.getElementById('confirmCloseBtn').textContent = `Закрити · ${fmt(total)} у виторг`;
+}
 document.getElementById('btnClearOrder').addEventListener('click', () => {
-  const td = getTableData(state.activeTable);
+  const t = state.activeTable;
+  const td = getTableData(t);
   if (!td.items.length && !td.note) return;
-  if (!confirm(`Закрити та очистити ${formatTableTitle(state.activeTable)}?`)) return;
-
-  const snapshot = {
-    items: td.items.map(it => ({...it})),
-    note: td.note || ''
-  };
-  const _hid = archiveTable(state.activeTable, snapshot);
-  state.orders[state.activeTable] = { items: [], note: '' };
+  if (!td.items.length) {
+    if (!confirm(`Очистити нотатку ${formatTableTitle(t)}?`)) return;
+    state.orders[t] = { items: [], note: '' };
+    saveState(); renderTables(); renderOrder();
+    return;
+  }
+  _closeCtx = { table: t, tip: 0, pay: 'cash' };
+  document.getElementById('closeTitle').textContent = `Закрити · ${formatTableTitle(t)}`;
+  document.getElementById('closeTip').value = '';
+  document.querySelectorAll('#closePayRow .chip').forEach(c => c.classList.toggle('active', c.dataset.pay === 'cash'));
+  updateCloseModal();
+  openModal('modalClose');
+  const ti = document.getElementById('closeTip'); ti.blur();
+});
+document.getElementById('closeTipRow').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-tip]');
+  if (!c) return;
+  const total = getTableTotal(_closeCtx.table);
+  document.getElementById('closeTip').value = c.dataset.tip === '0' ? '' : Math.round(total * Number(c.dataset.tip) / 100);
+  updateCloseModal();
+});
+document.getElementById('closeTip').addEventListener('input', updateCloseModal);
+document.getElementById('closePayRow').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-pay]');
+  if (!c) return;
+  _closeCtx.pay = c.dataset.pay;
+  document.querySelectorAll('#closePayRow .chip').forEach(x => x.classList.toggle('active', x === c));
+});
+document.getElementById('confirmCloseBtn').addEventListener('click', () => {
+  const t = _closeCtx.table;
+  const td = getTableData(t);
+  if (!td.items.length) { closeModals(); return; }
+  updateCloseModal();
+  const snapshot = { items: td.items.map(it => ({ ...it })), note: td.note || '', openedAt: td.openedAt || null };
+  const total = getTableTotal(t);
+  const _hid = archiveTable(t, snapshot, { tip: _closeCtx.tip, pay: _closeCtx.pay });
+  state.orders[t] = { items: [], note: '' };
   state.expandedOrderComp = {};
   saveState();
+  closeModals();
   renderTables();
   renderOrder();
+  updateShiftChip(true);
   vibrate(20);
 
-  showUndoToast('Стіл закрито', () => {
-    state.orders[state.activeTable] = snapshot;
+  showUndoToast(`${formatTableTitle(t)} закрито · +${fmt(total)}`, () => {
+    state.orders[t] = snapshot;
     unarchive(_hid);
     saveState();
     renderTables();
     renderOrder();
     showToast('Відновлено');
-  }, 4000);
+  }, 5000);
 });
 
 /* ============================================================
@@ -2008,7 +2199,7 @@ function openModal(id) {
   if (!m) return;
   m.classList.add('open');
   document.body.style.overflow = 'hidden';
-  const firstInput = m.querySelector('input, textarea, select');
+  const firstInput = m.hasAttribute('data-nofocus') ? null : m.querySelector('input, textarea, select');
   if (firstInput) setTimeout(() => { try { firstInput.focus(); } catch (e) {} }, 80);
 }
 
@@ -2158,6 +2349,7 @@ window.addEventListener('beforeunload', () => {
    ============================================================ */
 rebuildSearchIndex();
 renderAll();
+setInterval(() => renderTables(true), 60000);
 </script>
 </body>
 </html>
